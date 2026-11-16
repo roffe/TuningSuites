@@ -1,4 +1,6 @@
+using System;
 using System.Globalization;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 using NLog;
@@ -27,6 +29,15 @@ public static class SuiteStartup
     public static void Start(IClassicDesktopStyleApplicationLifetime desktop, MainWindowViewModel vm, SuiteWindow window)
     {
         Attach(desktop, vm, window);
+
+        // the old suites start maximized; restored, the window still fits a small screen with its title bar on it
+        if (window.Screens.Primary is { } screen)
+        {
+            var area = screen.WorkingArea.Size.ToSize(screen.Scaling);
+            window.Width = Math.Min(window.Width, area.Width * 0.9);
+            window.Height = Math.Min(window.Height, area.Height * 0.9);
+        }
+        window.WindowState = WindowState.Maximized;
 
         // WinForms showed an unexpected exception and carried on, Avalonia ends the app and every unsaved map with it; told in the
         // main window
