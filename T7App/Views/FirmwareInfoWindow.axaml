@@ -10,6 +10,9 @@
         <Style Selector="TextBox">
             <Setter Property="MinWidth" Value="240" />
         </Style>
+        <Style Selector="CheckBox">
+            <Setter Property="ToolTip.ShowOnDisabled" Value="True" />
+        </Style>
         <Style Selector="CheckBox.flag">
             <Setter Property="IsHitTestVisible" Value="False" />
             <Setter Property="Focusable" Value="False" />
@@ -56,18 +59,30 @@
 
         <HeaderedContentControl Header="Options">
             <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="16">
-                <CheckBox Grid.Row="0" Grid.Column="0" Content="Open SID info" IsEnabled="{Binding Info.OpenSIDInfo.Available}" IsChecked="{Binding OpenSIDInfo}" />
-                <CheckBox Grid.Row="0" Grid.Column="1" Content="Torque limiters enabled" IsEnabled="{Binding Info.TorqueLimiters.Available}" IsChecked="{Binding TorqueLimiters}" />
-                <CheckBox Grid.Row="1" Grid.Column="0" Content="Catalyst lightoff" IsEnabled="{Binding Info.CatalystLightOff.Available}" IsChecked="{Binding CatalystLightOff}" />
-                <CheckBox Grid.Row="1" Grid.Column="1" Content="Second lambda sonde enabled" IsEnabled="{Binding Info.SecondLambda.Available}" IsChecked="{Binding SecondLambda}" />
-                <CheckBox Grid.Row="2" Grid.Column="0" Content="OBDII functions enabled" IsEnabled="{Binding Info.OBDII.Available}" IsChecked="{Binding OBDII}" />
-                <CheckBox Grid.Row="2" Grid.Column="1" Content="Biopower enabled" IsEnabled="False" IsChecked="{Binding Info.BioPower.Enabled, Mode=OneWay}" />
-                <CheckBox Grid.Row="3" Grid.Column="0" Content="Fast throttle response" IsEnabled="{Binding Info.FastThrottleResponse.Available}" IsChecked="{Binding FastThrottleResponse}" />
-                <CheckBox Grid.Row="3" Grid.Column="1" Content="Extra fast throttle reponse" IsEnabled="{Binding Info.ExtraFastThrottleResponse.Available}" IsChecked="{Binding ExtraFastThrottleResponse}" />
-                <CheckBox Grid.Row="4" Grid.Column="0" Content="No TCS" IsEnabled="{Binding Info.NoTCS.Available}" IsChecked="{Binding NoTCS}" />
-                <CheckBox Grid.Row="4" Grid.Column="1" Content="Disable emission limiting function" IsEnabled="{Binding Info.DisableEmissionLimiting.Available}" IsChecked="{Binding DisableEmissionLimiting}" />
-                <CheckBox Grid.Row="5" Grid.Column="0" Content="Disable startscreen" IsEnabled="{Binding Info.DisableStartScreen.Available}" IsChecked="{Binding DisableStartScreen}" />
-                <CheckBox Grid.Row="5" Grid.Column="1" Content="Disable adaption messages" IsEnabled="{Binding Info.DisableAdaptionMessages.Available}" IsChecked="{Binding DisableAdaptionMessages}" />
+                <CheckBox Grid.Row="0" Grid.Column="0" Content="Open SID info"
+                          ToolTip.Tip="Function to show engine data on the SID display" IsEnabled="{Binding Info.OpenSIDInfo.Available}" IsChecked="{Binding OpenSIDInfo}" />
+                <CheckBox Grid.Row="0" Grid.Column="1" Content="Torque limiters enabled"
+                          ToolTip.Tip="checked --&gt; unchecked&#10;TorqueCal.ST_Loop: 2 --&gt; 0" IsEnabled="{Binding Info.TorqueLimiters.Available}" IsChecked="{Binding TorqueLimiters}" />
+                <CheckBox Grid.Row="1" Grid.Column="0" Content="Catalyst lightoff"
+                          ToolTip.Tip="Emission control idle will be raised in certain conditions (after cold start) and ignition will be retarded for faster catalyst heat up&#10;checked --&gt; unchecked&#10;IdleCal.ST_EnableLOffRpm: 1 --&gt; 0&#10;IgnLOffCal.ST_Enable: 1 --&gt; 0" IsEnabled="{Binding Info.CatalystLightOff.Available}" IsChecked="{Binding CatalystLightOff}" />
+                <CheckBox Grid.Row="1" Grid.Column="1" Content="Second lambda sonde enabled"
+                          ToolTip.Tip="checked --&gt; unchecked&#10;LambdaCal.ST_AdapEnable: 1 --&gt; 0&#10;O2HeatPostCal.I_LowLim: 230 --&gt; 0&#10;&#10;function:&#10;the second lambda sensor will not be used for fuel adaption, and its heater is disabled by lowering its current limit to 0.&#10;&#10;useful if you install a special downpipe without mounting possibility for second lambda sensor" IsEnabled="{Binding Info.SecondLambda.Available}" IsChecked="{Binding SecondLambda}" />
+                <CheckBox Grid.Row="2" Grid.Column="0" Content="OBDII functions enabled"
+                          ToolTip.Tip="checked --&gt; unchecked&#10;OBDCal.EOBDEnabled and LOBDEnabled (OBD2Enabled on US files): 1 --&gt; 0&#10;&#10;function:&#10;enhanced monitoring required for MY 00 -&gt;" IsEnabled="{Binding Info.OBDII.Available}" IsChecked="{Binding OBDII}" />
+                <CheckBox Grid.Row="2" Grid.Column="1" Content="Biopower enabled"
+                          ToolTip.Tip="Read only field that show if the binary is biopower capable" IsEnabled="False" IsChecked="{Binding Info.BioPower.Enabled, Mode=OneWay}" />
+                <CheckBox Grid.Row="3" Grid.Column="0" Content="Fast throttle response"
+                          ToolTip.Tip="unchecked --&gt; checked&#10;EngTipCal.ST_EnableTipin: 1 --&gt; 0&#10;EngTipCal.ST_EnableTipou: 1 --&gt; 0" IsEnabled="{Binding Info.FastThrottleResponse.Available}" IsChecked="{Binding FastThrottleResponse}" />
+                <CheckBox Grid.Row="3" Grid.Column="1" Content="Extra fast throttle reponse"
+                          ToolTip.Tip="unchecked --&gt; checked&#10;EngTipCal.ST_EnableTipin: 1 --&gt; 0&#10;EngTipCal.ST_EnableActG2: 1 --&gt; 0&#10;EngTipCal.ST_EnableTipou: 1 --&gt; 0" IsEnabled="{Binding Info.ExtraFastThrottleResponse.Available}" IsChecked="{Binding ExtraFastThrottleResponse}" />
+                <CheckBox Grid.Row="4" Grid.Column="0" Content="No TCS"
+                          ToolTip.Tip="unchecked --&gt; checked&#10;E85Cal.ST_EthanolSensor --&gt; 0&#10;&#10;For development Saab used an ethanol sensor on the same pin as the speed signal in No TCS cars, so with E85Cal.ST_EthanolSensor at 0 the bin works for a no TCS car." IsEnabled="{Binding Info.NoTCS.Available}" IsChecked="{Binding NoTCS}" />
+                <CheckBox Grid.Row="4" Grid.Column="1" Content="Disable emission limiting function"
+                          ToolTip.Tip="Disable effect of the emission limitation function introduced in &quot;newer&quot; biopower firmware. Code checks for software version EU0AF01C.&#10;Created by Pavel Angelov.&#10;address 0x13837&#10;Limited=0x03&#10;Unlimited=0x02&#10;To understand the modification its best to look at the disassembler output before and after." IsEnabled="{Binding Info.DisableEmissionLimiting.Available}" IsChecked="{Binding DisableEmissionLimiting}" />
+                <CheckBox Grid.Row="5" Grid.Column="0" Content="Disable startscreen"
+                          ToolTip.Tip="Firmware modification to disable the Open SID startscreen" IsEnabled="{Binding Info.DisableStartScreen.Available}" IsChecked="{Binding DisableStartScreen}" />
+                <CheckBox Grid.Row="5" Grid.Column="1" Content="Disable adaption messages"
+                          ToolTip.Tip="Firmware modification that disable adaptation messages in Open SID" IsEnabled="{Binding Info.DisableAdaptionMessages.Available}" IsChecked="{Binding DisableAdaptionMessages}" />
             </Grid>
         </HeaderedContentControl>
 
