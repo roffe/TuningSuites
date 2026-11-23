@@ -48,6 +48,7 @@
     <ProjectReference Include="..\T5App\T5App.csproj" />
     <ProjectReference Include="..\T7App\T7App.csproj" />
     <ProjectReference Include="..\T8App\T8App.csproj" />
+    <ProjectReference Include="..\BoschApp\BoschApp.csproj" />
   </ItemGroup>
 
   <!-- no .pdb files in the published folder the setup, the zip and the tar.gz are made of: ours are in the dlls (DebugType embedded),

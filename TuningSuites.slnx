@@ -2,6 +2,7 @@
   <Folder Name="/external/">
     <Project Path="Trionic/TrionicCANLib/TrionicCANLib.csproj" />
   </Folder>
+  <Project Path="BoschApp/BoschApp.csproj" />
   <Project Path="BoschCore/BoschCore.csproj" />
   <Project Path="BoschCoreTest/BoschCoreTest.csproj" />
   <Project Path="MapControls/MapControls.csproj" />

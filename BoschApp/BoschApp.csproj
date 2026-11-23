@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- the Bosch module of TxSuite: EDC16C9, ME9.6.1 and MED9.6.1 binaries with the maps of an A2L, offline -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <RootNamespace>BoschApp</RootNamespace>
+    <AssemblyName>BoschApp</AssemblyName>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BoschCore\BoschCore.csproj" />
+    <ProjectReference Include="..\SuiteApp\SuiteApp.csproj" />
+  </ItemGroup>
+
+</Project>

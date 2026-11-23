@@ -14,10 +14,10 @@
         <!-- the symbol list's row menu, in the order the three suites shared; an ECU's own items while its file is open -->
         <ContextMenu x:Key="SymbolListMenu" x:DataType="vm:MainViewModel">
             <MenuItem Header="Read symbol from ECU" Click="OnReadSymbolFromEcu" IsVisible="{Binding IsT7}" />
-            <MenuItem Header="Add to realtime list" Click="OnAddToRealtime" />
+            <MenuItem Header="Add to realtime list" Click="OnAddToRealtime" IsVisible="{Binding !IsBosch}" />
             <MenuItem Header="Add to realtime user maps" Click="OnAddToRealtimeUserMaps" IsVisible="{Binding IsT5}" />
             <MenuItem Header="Add to MyMaps" Click="OnAddToMyMaps" />
-            <MenuItem Header="Read from SRAM file" Click="OnReadFromSramFile" IsEnabled="{Binding HasSramFile}" />
+            <MenuItem Header="Read from SRAM file" Click="OnReadFromSramFile" IsEnabled="{Binding HasSramFile}" IsVisible="{Binding !IsBosch}" />
             <MenuItem Header="Browse axis information" Click="OnBrowseAxes" />
             <MenuItem Header="Export as tuning package" Click="OnExportPackage" IsVisible="{Binding IsT7OrT8}" />
             <MenuItem Header="Export fixed tuning package" Click="OnExportFixedPackage" IsVisible="{Binding IsT7OrT8}" />
@@ -47,8 +47,8 @@
                 <MenuItem Header="Create binary from TIS file" Click="OnCreateFromTis" IsVisible="{Binding IsT8}" />
                 <MenuItem Header="Compare to original file" Command="{Binding CompareToOriginalCommand}" IsVisible="{Binding IsT5OrT7}"
                           IsEnabled="{Binding OriginalFile, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                <MenuItem Header="Setup log filters" Click="OnLogFilters" />
-                <MenuItem Header="Generate Idc file" Click="OnGenerateIdc" IsEnabled="{Binding HasFile}" />
+                <MenuItem Header="Setup log filters" Click="OnLogFilters" IsVisible="{Binding !IsBosch}" />
+                <MenuItem Header="Generate Idc file" Click="OnGenerateIdc" IsEnabled="{Binding HasFile}" IsVisible="{Binding !IsBosch}" />
                 <Separator c:Ribbon.Group="Options" />
                 <MenuItem Header="Settings" Click="OnSettings" />
                 <MenuItem Header="Lookup partnumber" Click="OnLookupPartnumber" />
@@ -75,11 +75,11 @@
             <MenuItem x:Name="ActionsMenu" Header="_Actions" c:Ribbon.Group="Checksum">
                 <MenuItem Header="_Verify checksum" Command="{Binding VerifyChecksumCommand}" IsEnabled="{Binding HasFile}" />
                 <Separator c:Ribbon.Group="Information" />
-                <MenuItem Header="_Firmware information" Click="OnFirmwareInformation" IsEnabled="{Binding HasFile}" />
+                <MenuItem Header="_Firmware information" Click="OnFirmwareInformation" IsEnabled="{Binding HasFile}" IsVisible="{Binding !IsBosch}" />
                 <MenuItem Header="VIN decoder" Click="OnVinDecoder" />
                 <MenuItem Header="Browse axis information" Command="{Binding BrowseAxesCommand}" IsEnabled="{Binding HasFile}" />
-                <MenuItem Header="Show interrupt vectors" Click="OnVectors" IsEnabled="{Binding HasFile}" />
-                <MenuItem Header="Show disassembly" Click="OnDisassembly" IsEnabled="{Binding HasFile}" />
+                <MenuItem Header="Show interrupt vectors" Click="OnVectors" IsEnabled="{Binding HasFile}" IsVisible="{Binding !IsBosch}" />
+                <MenuItem Header="Show disassembly" Click="OnDisassembly" IsEnabled="{Binding HasFile}" IsVisible="{Binding !IsBosch}" />
                 <MenuItem Header="Show full disassembly" Click="OnFullDisassembly" IsVisible="{Binding IsT7OrT8}" />
                 <Separator c:Ribbon.Group="Actions" />
                 <MenuItem Header="Compare symbols with other binary" Click="OnCompareToFile" IsEnabled="{Binding HasFile}" />
@@ -91,13 +91,13 @@
                 <MenuItem Header="Export map to CSV" Click="OnExportMapCsv" IsEnabled="{Binding HasFile}" />
                 <MenuItem Header="Import map from CSV" Click="OnImportMapCsv" IsVisible="{Binding IsT5}" />
                 <MenuItem Header="View file in hex" Command="{Binding ViewHexCommand}" IsEnabled="{Binding HasFile}" />
-                <Separator c:Ribbon.Group="SRAM snapshots" />
+                <Separator c:Ribbon.Group="SRAM snapshots" IsVisible="{Binding !IsBosch}" />
                 <MenuItem Header="Compare binary to SRAM snapshot" Click="OnCompareToSram" IsVisible="{Binding IsT5OrT7}" />
                 <MenuItem Header="Compare SRAM snapshots" Click="OnCompareSram" IsVisible="{Binding IsT5OrT7}" />
                 <MenuItem Header="Binary compare SRAM snapshots" Click="OnBinaryCompareSram" IsVisible="{Binding IsT5}" />
-                <MenuItem Header="Import SRAM snapshot" Click="OnImportSram" IsEnabled="{Binding HasFile}" />
+                <MenuItem Header="Import SRAM snapshot" Click="OnImportSram" IsEnabled="{Binding HasFile}" IsVisible="{Binding !IsBosch}" />
                 <MenuItem Header="Import SRAM snapshot into binary" Click="OnMergeAdaption" IsVisible="{Binding IsT5}" />
-                <Separator IsVisible="{Binding HasFile}" c:Ribbon.Group="Tools" />
+                <Separator IsVisible="{Binding IsTrionic}" c:Ribbon.Group="Tools" />
                 <MenuItem Header="Airmass result viewer" Command="{Binding T7.ShowAirmassResultCommand}" IsVisible="{Binding IsT7}" />
                 <MenuItem Header="Airmass result viewer" Command="{Binding T8.ShowAirmassResultCommand}" IsVisible="{Binding IsT8}" />
                 <MenuItem Header="SID information" Click="OnSidInfo" IsVisible="{Binding IsT7}" />
@@ -117,7 +117,7 @@
             </MenuItem>
             <!-- T5's tuning wizards and T8's Tuning Wizard, then txlogger's menu for the open file's ECU with the maps the bin has
                  (built in code) -->
-            <MenuItem x:Name="QuickMapsMenu" Header="_Tuning" IsEnabled="{Binding HasFile}" c:Ribbon.Group="Tuning wizards">
+            <MenuItem x:Name="QuickMapsMenu" Header="_Tuning" IsEnabled="{Binding HasFile}" c:Ribbon.Group="Tuning wizards" IsVisible="{Binding !IsBosch}">
                 <MenuItem Header="Tuning wizards" IsVisible="{Binding IsT5}" c:Ribbon.Group="Tuning wizards">
                     <MenuItem Header="Tune me up ®" Click="OnTuneMeUp" />
                     <Separator IsVisible="{Binding IsT5Advanced}" />
@@ -137,7 +137,7 @@
                 <MenuItem Header="Tuning Wizard" Click="OnTuningWizard" IsVisible="{Binding IsT8}" />
             </MenuItem>
             <MenuItem x:Name="MyMapsMenu" Header="M_y Maps" c:Ribbon.Group="myMaps settings" />
-            <MenuItem x:Name="RealtimeMenu" Header="_Realtime" c:Ribbon.Group="CAN bus connection">
+            <MenuItem x:Name="RealtimeMenu" Header="_Realtime" c:Ribbon.Group="CAN bus connection" IsVisible="{Binding !IsBosch}">
                 <MenuItem Header="{Binding ConnectCaption}" Command="{Binding ConnectDisconnectCommand}" />
                 <MenuItem Header="Toggle realtime panel" InputGesture="Shift+F1" Command="{Binding ToggleRealtimePanelCommand}" IsEnabled="{Binding HasFile}" />
                 <MenuItem Header="Configure realtime panel" Command="{Binding ConfigureRealtimePanelCommand}" IsVisible="{Binding IsT5}" />
@@ -204,7 +204,7 @@
                 <MenuItem Header="Ignition lock map" Command="{Binding T5.ShowIgnitionLocksCommand}" IsVisible="{Binding IsT5}" />
                 <MenuItem Header="Release locked ignition cells" Command="{Binding T5.ReleaseIgnitionLocksCommand}" IsVisible="{Binding IsT5}" />
             </MenuItem>
-            <MenuItem x:Name="EcuMenu" Header="E_CU" c:Ribbon.Group="CAN Flasher">
+            <MenuItem x:Name="EcuMenu" Header="E_CU" c:Ribbon.Group="CAN Flasher" IsVisible="{Binding !IsBosch}">
                 <MenuItem Header="Read ECU" Click="OnReadEcu" />
                 <MenuItem Header="Flash current file to ECU" Click="OnFlashEcu" IsEnabled="{Binding HasFile}" />
                 <MenuItem Header="Get SRAM snapshot" Command="{Binding T7.GetSramSnapshotCommand}" IsVisible="{Binding IsT7}" />

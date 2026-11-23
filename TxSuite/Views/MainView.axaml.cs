@@ -62,6 +62,7 @@ public partial class MainView : SuiteMainView
         if (DataContext is not MainViewModel vm) return;
         vm.T5.ShowFirmwareOptions = ShowFirmwareOptions;
         vm.T8.ShowBitmask = bits => new T8App.Views.BitmaskWindow { DataContext = bits }.ShowDialog<bool>(Host);
+        vm.Bosch.PickA2l = title => Dialogs.OpenFile(Host, title, "A2L definitions", ["*.a2l", "*.A2L"]);
         // "Select mutations to accept" on the autotuned fuel map's axes: T5's Insp_mat!, T7's BFuelCal.Map (or the one set)
         vm.AcceptAutotune = percent =>
         {

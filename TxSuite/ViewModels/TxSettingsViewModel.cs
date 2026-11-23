@@ -10,7 +10,7 @@ namespace TxSuite.ViewModels;
 /// </summary>
 public sealed class TxSettingsViewModel
 {
-    private readonly AppSettings m_t5, m_t7, m_t8;
+    private readonly AppSettings m_t5, m_t7, m_t8, m_bosch;
     private readonly Trionic5Tools.T5AppSettings m_t5Own;
 
     public SuiteSettingsViewModel Common { get; }
@@ -32,6 +32,7 @@ public sealed class TxSettingsViewModel
         m_t5Own = main.T5.T5Settings;
         m_t7 = main.T7.Settings;
         m_t8 = main.T8.Settings;
+        m_bosch = main.Bosch.Settings;
         // the shared options as the open file's ECU has them; Ok gives them to every ECU
         Common = new SuiteSettingsViewModel(main.Settings);
         T5 = new(m_t5, m_t5Own);
@@ -53,6 +54,8 @@ public sealed class TxSettingsViewModel
         T7.Apply(m_t7);
         T7Autotune?.Apply(m_t7);
         T8.Apply(m_t8);
+        // Bosch has no tab of its own
+        Common.Apply(m_bosch);
     }
 
     // the Common tab's options (AppSettings.SharedNames); the ones an ECU tab shows (P-bus, the wideband through a symbol) stay the ECU's.
