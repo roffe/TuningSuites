@@ -334,7 +334,7 @@ public abstract partial class MainWindowViewModel : ObservableObject
     }
 
     /// <summary>A file no ECU takes.</summary>
-    public const string NotABinary = "File is not a Trionic 5, 7 or 8 binary file!";
+    public const string NotABinary = "File is not a valid binary file!";
 
     /// <summary>
     /// Another ECU's file is about to open: what belonged to the one before goes first, as when the old suites were separate programs.
