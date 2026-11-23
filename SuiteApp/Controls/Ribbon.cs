@@ -77,7 +77,14 @@ public class Ribbon : UserControl
         Tabs.Items.Clear();
         foreach (MenuItem menu in Menu?.Items.OfType<MenuItem>() ?? [])
         {
-            var tab = new TabItem { Header = Text(menu.Header), Tag = menu, Focusable = false };
+            var tab = new TabItem { Header = Text(menu.Header), Tag = menu, Focusable = false, IsVisible = menu.IsVisible };
+            // a whole menu is an ECU's own (the Bosch module has no Tuning, Realtime or ECU menu)
+            menu.PropertyChanged += (_, e) =>
+            {
+                if (e.Property != IsVisibleProperty) return;
+                tab.IsVisible = menu.IsVisible;
+                if (!tab.IsVisible && Tabs.SelectedItem == tab) Tabs.SelectedItem = Tabs.Items.OfType<TabItem>().FirstOrDefault(t => t.IsVisible);
+            };
             menu.Items.CollectionChanged += (_, _) =>
             {
                 tab.Content = null;
