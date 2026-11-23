@@ -157,6 +157,7 @@ public partial class MapViewerViewModel : DocumentViewModel
             OpenLoop = bin.OpenLoopLimits(name)?.Select(v => (double)((int)v * xScale / 100)).ToArray(),
             Marks = owner.CellMarks(bin, name),
             XEasy = bin.XAxisEasy(name),
+            YEasy = bin.YAxisEasy(name),
             XHex = xScale == 100 ? null : [.. stored.Select(v => (double)v)],
         };
 

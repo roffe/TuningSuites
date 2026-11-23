@@ -39,7 +39,7 @@ public abstract partial class MainWindowViewModel
             await CloseViewerAsync(open);
             return;
         }
-        if (Binary is not { } bin) return;
+        if (Binary is not { } bin || !Module.HasEcu) return;
         RealtimeViewModel panel = Module.CreateRealtimePanel(bin);
         ShowDocument(panel);
         // not awaited: the command has to stay free to close the panel again
@@ -50,7 +50,7 @@ public abstract partial class MainWindowViewModel
     [RelayCommand]
     private void ConfigureRealtimePanel()
     {
-        if (Realtime == null && Binary is { } bin) ShowDocument(Module.CreateRealtimePanel(bin));
+        if (Realtime == null && Binary is { } bin && Module.HasEcu) ShowDocument(Module.CreateRealtimePanel(bin));
     }
 
     /// <summary>The Realtime menu's map buttons (ShowRealtimeMapFromECU): read from SRAM.</summary>

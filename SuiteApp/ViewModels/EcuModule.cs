@@ -187,6 +187,9 @@ public abstract partial class EcuModule : ObservableObject
 
     // ---- realtime ----
 
+    /// <summary>TxSuite can talk to the ECU: connect, realtime, read and flash (EDC16: not yet).</summary>
+    public virtual bool HasEcu => true;
+
     /// <summary>The ECU's realtime table: names, conversions, the logs' extension.</summary>
     public abstract RealtimeRules RealtimeRules { get; }
 

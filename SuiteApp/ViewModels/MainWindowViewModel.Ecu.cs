@@ -42,7 +42,7 @@ public abstract partial class MainWindowViewModel
     /// Read ECU's choice of ECU, T5, T7, T8: the ECU on the bench needn't be the open file's, and its protocol to another ECU gets
     /// no answer. ReadEcuDefault is the open file's (or, without one, the last one's).
     /// </summary>
-    public IReadOnlyList<EcuModule> ReadEcuChoices => [.. Modules.OrderBy(m => m.Name)];
+    public IReadOnlyList<EcuModule> ReadEcuChoices => [.. Modules.Where(m => m.HasEcu).OrderBy(m => m.Name)];
 
     public int ReadEcuDefault => ReadEcuChoices.ToList().IndexOf(Module);
 

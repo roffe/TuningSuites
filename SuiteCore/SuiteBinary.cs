@@ -212,6 +212,9 @@ namespace CommonSuite
         /// <summary>A map's X axis in the Easy view's units where they aren't its values (T5's MAP axis in bar); null where they are.</summary>
         public virtual double[] XAxisEasy(string symbolname) => null;
 
+        /// <summary>The Y axis as <see cref="XAxisEasy"/> (EDC16's axes, stored raw).</summary>
+        public virtual double[] YAxisEasy(string symbolname) => null;
+
         /// <summary>The difference map of a bin compare takes the compare file's axes (T5Suite); T7Suite / T8Suite took the open file's.</summary>
         public virtual bool DifferenceAxesFromCompareFile => false;
 
