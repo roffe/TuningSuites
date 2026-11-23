@@ -1,5 +1,7 @@
 using System;
 using System.Globalization;
+using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
@@ -52,9 +54,25 @@ public static class SuiteStartup
         string[] args = desktop.Args ?? [];
         window.Opened += async (_, _) =>
         {
+            await WhenMaximizedAsync(window);
             await vm.StartupAsync(args);
             await window.View.CheckForUpdatesAsync(true);
         };
+    }
+
+    /// <summary>
+    /// X11 maximizes after Opened. A dialog before that (a question about the file opened at start) disables the window at its
+    /// restored size, and KWin leaves it maximized without its maximize and close buttons.
+    /// </summary>
+    private static async Task WhenMaximizedAsync(Window window)
+    {
+        // still the restored size: the state reads Normal until the window manager has maximized it
+        if (window.ClientSize != new Size(window.Width, window.Height)) return;
+        var sized = new TaskCompletionSource();
+        EventHandler<SizeChangedEventArgs> changed = (_, _) => sized.TrySetResult();
+        window.SizeChanged += changed;
+        await Task.WhenAny(sized.Task, Task.Delay(2000));
+        window.SizeChanged -= changed;
     }
 
     /// <summary>The window as the main one, the library's questions asked in it.</summary>
