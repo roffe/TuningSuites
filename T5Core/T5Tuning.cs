@@ -79,18 +79,18 @@ namespace Trionic5Tools
 
         // ---- injectors ----
 
-        /// <summary>The injector wizard's start: the injector type marker, Inj_konst!, the battery correction map (ms, 15 V first) and the crank factor.</summary>
-        public sealed record InjectorState(InjectorType Type, int Constant, double[] BatteryCorrection, double CrankFactor);
+        /// <summary>The injector wizard's start: the injector type marker, Inj_konst!, the battery correction map (ms, 15 V first), the crank factor and the MAP sensor against the stock one.</summary>
+        public sealed record InjectorState(InjectorType Type, int Constant, double[] BatteryCorrection, double CrankFactor, double SensorFactor);
 
         public static InjectorState Injectors(T5Binary bin)
         {
             Trionic5Properties p = bin.File.GetTrionicProperties();
             int constant = bin.File.GetSymbolAsInt("Inj_konst!");
             double[] batt = (bin.File.GetSymbolAsIntArray("Batt_korr_tab!") ?? []).Select(v => v * 0.004).ToArray();
-            return new InjectorState(p.InjectorType, constant, batt, bin.File.GetSymbolAsInt("Start_insp!") * 0.004);
+            return new InjectorState(p.InjectorType, constant, batt, bin.File.GetSymbolAsInt("Start_insp!") * 0.004, bin.SensorPercent / 100.0);
         }
 
-        /// <summary>frmInjectorWizard's proposal for another injector type: the constant moved by the known difference, its battery correction and crank factor.</summary>
+        /// <summary>frmInjectorWizard's proposal for another injector type: the constant moved by the known difference (scaled as the MAP sensor conversion scaled the constant), its battery correction and crank factor.</summary>
         public static InjectorState Propose(InjectorState current, InjectorType to)
         {
             int diff = new Trionic5Tuner().DetermineDifferenceInInjectorConstant(current.Type, to);
@@ -108,7 +108,7 @@ namespace Trionic5Tools
                 // stock; T5Suite proposed the stock values for the 875 and 1000 cc injectors too
                 _ => [0.59, 0.77, 0.78, 0.94, 1.28, 1.50, 1.85, 2.32, 3.73, 3.73, 3.73],
             };
-            return new InjectorState(to, current.Constant - diff, batt, crank);
+            return new InjectorState(to, current.Constant - (int)Math.Round(diff * current.SensorFactor), batt, crank, current.SensorFactor);
         }
 
         /// <summary>

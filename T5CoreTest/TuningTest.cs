@@ -76,6 +76,125 @@ namespace T5CoreTest
             Assert.AreEqual(ChecksumResult.Ok, after.VerifyChecksum());
         });
 
+        private static readonly string[] s_t52Bins = ["4300810.bin", "9136474.bin", "9136490.bin", "9136516.bin"];
+
+        private static byte[] Raw(T5Binary bin, string symbol) => bin.ReadSymbol(bin.Find(symbol));
+
+        private static TuningResult FreeTune(T5Binary bin, double boost, MapSensorType sensor, InjectorType injectors) =>
+            T5Tuning.FreeTune(bin, 400, boost, false, sensor, TurboType.Stock, injectors, BPCType.Trionic7Valve, 6200, 10000, true).result;
+
+        [TestMethod]
+        public void FreeTuneKeepsT52MapsAndTheirNeighbours() => InTemp(dir =>
+        {
+            foreach (string name in s_t52Bins)
+            {
+                T5Binary bin = OpenCopy(dir, name);
+                string[] untouched = ["Ign_map_4!", "Apc_knock_tab!", "Acc_reduce!", "Retard_konst!"];
+                byte[][] before = untouched.Select(s => Raw(bin, s)).ToArray();
+                byte[] fuel = Raw(bin, "Insp_mat!"), knockFuel = Raw(bin, "Fuel_knock_mat!"), ignition = Raw(bin, "Ign_map_0!");
+                Assert.AreEqual(TuningResult.TuningSuccess, FreeTune(bin, 1.4, MapSensorType.MapSensor30, InjectorType.Siemens630Dekas));
+
+                for (int i = 0; i < untouched.Length; i++) CollectionAssert.AreEqual(before[i], Raw(bin, untouched[i]), $"{name} {untouched[i]}");
+                byte[] axis = Raw(bin, "Fuel_knock_xaxis!");
+                Assert.AreEqual(8, axis.Length);
+                Assert.IsTrue(axis.Zip(axis.Skip(1)).All(p => p.First < p.Second), $"{name}: {string.Join(" ", axis)}");
+                // 1.4 bar is where the stock axes end, so the columns stay on the same pressures
+                Assert.IsTrue(fuel.Zip(Raw(bin, "Insp_mat!")).All(p => Math.Abs(p.First - p.Second) <= 2), name);
+                Assert.IsTrue(knockFuel.Zip(Raw(bin, "Fuel_knock_mat!")).All(p => Math.Abs(p.First - p.Second) <= 2), name);
+                byte[] tuned = Raw(bin, "Ign_map_0!");
+                for (int row = 0; row < 16; row++)
+                {
+                    CollectionAssert.AreEqual(ignition[(row * 36)..(row * 36 + 2)], tuned[(row * 36)..(row * 36 + 2)], $"{name} row {row} lowest load");
+                    CollectionAssert.AreEqual(ignition[(row * 36 + 34)..(row * 36 + 36)], tuned[(row * 36 + 34)..(row * 36 + 36)], $"{name} row {row} highest load");
+                }
+                Assert.AreEqual(ChecksumResult.Ok, bin.VerifyChecksum());
+            }
+        });
+
+        [TestMethod]
+        public void FreeTuneAboveT52MapsIsNeverMoreAdvancedOrLeaner() => InTemp(dir =>
+        {
+            T5Binary bin = OpenCopy(dir, "4300810.bin");
+            byte[] fuel = Raw(bin, "Insp_mat!"), ignition = Raw(bin, "Ign_map_0!");
+            FreeTune(bin, 1.8, MapSensorType.MapSensor30, InjectorType.Siemens630Dekas);
+            byte[] tunedFuel = Raw(bin, "Insp_mat!"), tuned = Raw(bin, "Ign_map_0!");
+            for (int row = 0; row < 16; row++)
+            {
+                int last = row * 36 + 34;
+                Assert.IsTrue((tuned[last] << 8 | tuned[last + 1]) <= (ignition[last] << 8 | ignition[last + 1]), $"ignition row {row}");
+                Assert.IsTrue(tunedFuel[row * 16 + 15] >= fuel[row * 16 + 15], $"fuel row {row}");
+            }
+        });
+
+        [TestMethod]
+        public void MapSensorKeepsT52KnockFuelAndReverseMaps() => InTemp(dir =>
+        {
+            T5Binary bin = OpenCopy(dir, "4300810.bin");
+            byte[] knockFuel = Raw(bin, "Fuel_knock_mat!"), reverse = Raw(bin, "Ign_map_4!");
+            T5Tuning.ConvertMapSensor(bin, MapSensorType.MapSensor25, MapSensorType.MapSensor30, true);
+            CollectionAssert.AreEqual(knockFuel, Raw(bin, "Fuel_knock_mat!"));
+            CollectionAssert.AreEqual(reverse, Raw(bin, "Ign_map_4!"));
+            Assert.AreEqual(100, Raw(bin, "Knock_press!")[0]);
+            Assert.AreEqual(126, Raw(bin, "Regl_tryck_fga!")[0]);
+        });
+
+        [TestMethod]
+        public void TunedPressuresFollowTheMapSensor() => InTemp(dir =>
+        {
+            T5Binary bin = OpenCopy(dir);
+            FreeTune(bin, 1.3, MapSensorType.MapSensor30, InjectorType.Stock);
+            double Bar(string symbol) => Raw(bin, symbol).Max() * 1.2 / 100 - 1;
+            Assert.AreEqual(1.3, Bar("Tryck_mat!"), 0.02);
+            Assert.AreEqual(1.54, Bar("Tryck_vakt_tab!"), 0.02);
+            Assert.AreEqual(0.52, Bar("Regl_tryck_fgm!"), 0.02);
+
+            // a higher request keeps the fuel cut above it
+            string high = Directory.CreateDirectory(Path.Combine(dir, "high")).FullName;
+            bin = OpenCopy(high);
+            FreeTune(bin, 1.6, MapSensorType.MapSensor30, InjectorType.Stock);
+            Assert.AreEqual(1.8, Bar("Tryck_vakt_tab!"), 0.02);
+
+            // stage 1 on a file that was converted first
+            string stage = Directory.CreateDirectory(Path.Combine(dir, "stage")).FullName;
+            bin = OpenCopy(stage);
+            T5Tuning.ConvertMapSensor(bin, MapSensorType.MapSensor25, MapSensorType.MapSensor30, true);
+            T5Tuning.TuneToStage(bin, 1, true);
+            Assert.IsTrue(Bar("Tryck_mat!") <= 1.17, $"{Bar("Tryck_mat!")} bar");
+            Assert.AreEqual(1.54, Bar("Tryck_vakt_tab!"), 0.02);
+        });
+
+        [TestMethod]
+        public void InjectorConstantIsTheSameInEveryOrder() => InTemp(dir =>
+        {
+            // 21 stock, 16 with 630s, × 1.2 for the 3.0 bar sensor
+            T5Binary Open(string sub) => OpenCopy(Directory.CreateDirectory(Path.Combine(dir, sub)).FullName, "4300810.bin");
+            void Injectors(T5Binary b) => T5Tuning.ApplyInjectors(b, T5Tuning.Propose(T5Tuning.Injectors(b), InjectorType.Siemens630Dekas), null);
+            void Sensor(T5Binary b) => T5Tuning.ConvertMapSensor(b, MapSensorType.MapSensor25, MapSensorType.MapSensor30, true);
+            T5Binary a = Open("a"), b = Open("b"), c = Open("c"), d = Open("d");
+            Injectors(a);
+            Assert.AreEqual(16, a.File.GetSymbolAsInt("Inj_konst!"));
+            Sensor(a);
+            Sensor(b);
+            Injectors(b);
+            FreeTune(c, 1.4, MapSensorType.MapSensor30, InjectorType.Siemens630Dekas);
+            FreeTune(d, 1.4, MapSensorType.MapSensor25, InjectorType.Siemens630Dekas);
+            Assert.AreEqual(19, a.File.GetSymbolAsInt("Inj_konst!"));
+            Assert.AreEqual(19, b.File.GetSymbolAsInt("Inj_konst!"));
+            Assert.AreEqual(19, c.File.GetSymbolAsInt("Inj_konst!"));
+            Assert.AreEqual(16, d.File.GetSymbolAsInt("Inj_konst!"));
+        });
+
+        [TestMethod]
+        public void E85OnT52LeavesIgnMap4() => InTemp(dir =>
+        {
+            T5Binary bin = OpenCopy(dir, "4300810.bin");
+            byte[] reverse = Raw(bin, "Ign_map_4!");
+            T5Tuning.ConvertToE85(bin, null, true);
+            CollectionAssert.AreEqual(reverse, Raw(bin, "Ign_map_4!"));
+            Assert.AreEqual(255, Raw(bin, "Startvev_fak!")[14]);
+            Assert.AreEqual(ChecksumResult.Ok, bin.VerifyChecksum());
+        });
+
         [TestMethod]
         public void InjectorsE85AndCodePatches() => InTemp(dir =>
         {

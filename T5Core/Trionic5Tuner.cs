@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using System.IO;
 using CommonSuite;
@@ -231,43 +232,6 @@ namespace Trionic5Tools
                                 else if (tunset.PeakBoost < 1.8) stage = 7;
                                 else if (tunset.PeakBoost < 1.9) stage = 8;
                                 else stage = 9;
-                                if (tunset.MapSensor == MapSensorType.MapSensor30)
-                                {
-                                    // set correct values
-
-                                    double conversion = CalculateConversionFactor(MapSensorType.MapSensor25, tunset.MapSensor);
-                                    tunset.PeakBoost = (((((tunset.PeakBoost + 1) * 100) / conversion) / 100) - 1);
-                                    tunset.BoostFirstGear = (((((tunset.BoostFirstGear + 1) * 100) / conversion) / 100) - 1);
-                                    tunset.BoostSecondGear = (((((tunset.BoostSecondGear + 1) * 100) / conversion) / 100) - 1);
-                                    tunset.BoostFuelcut = (((((tunset.BoostFuelcut + 1) * 100) / conversion) / 100) - 1);
-                                }
-                                else if (tunset.MapSensor == MapSensorType.MapSensor35)
-                                {
-                                    // set correct values
-                                    double conversion = CalculateConversionFactor(MapSensorType.MapSensor25, tunset.MapSensor);
-                                    tunset.PeakBoost = (((((tunset.PeakBoost + 1) * 100) / conversion) / 100) - 1);
-                                    tunset.BoostFirstGear = (((((tunset.BoostFirstGear + 1) * 100) / conversion) / 100) - 1);
-                                    tunset.BoostSecondGear = (((((tunset.BoostSecondGear + 1) * 100) / conversion) / 100) - 1);
-                                    tunset.BoostFuelcut = (((((tunset.BoostFuelcut + 1) * 100) / conversion) / 100) - 1);
-                                }
-                                else if (tunset.MapSensor == MapSensorType.MapSensor40)
-                                {
-                                    // set correct values
-                                    double conversion = CalculateConversionFactor(MapSensorType.MapSensor25, tunset.MapSensor);
-                                    tunset.PeakBoost = (((((tunset.PeakBoost + 1) * 100) / conversion) / 100) - 1);
-                                    tunset.BoostFirstGear = (((((tunset.BoostFirstGear + 1) * 100) / conversion) / 100) - 1);
-                                    tunset.BoostSecondGear = (((((tunset.BoostSecondGear + 1) * 100) / conversion) / 100) - 1);
-                                    tunset.BoostFuelcut = (((((tunset.BoostFuelcut + 1) * 100) / conversion) / 100) - 1);
-                                }
-                                else if (tunset.MapSensor == MapSensorType.MapSensor50)
-                                {
-                                    // set correct values
-                                    double conversion = CalculateConversionFactor(MapSensorType.MapSensor25, tunset.MapSensor);
-                                    tunset.PeakBoost = (((((tunset.PeakBoost + 1) * 100) / conversion) / 100) - 1);
-                                    tunset.BoostFirstGear = (((((tunset.BoostFirstGear + 1) * 100) / conversion) / 100) - 1);
-                                    tunset.BoostSecondGear = (((((tunset.BoostSecondGear + 1) * 100) / conversion) / 100) - 1);
-                                    tunset.BoostFuelcut = (((((tunset.BoostFuelcut + 1) * 100) / conversion) / 100) - 1);
-                                }
                                 m_TrionicFile.SetTrionicOptions(t5p);
                                 TuneToStage(filename, stage, tunset.PeakBoost, tunset.BoostFirstGear, tunset.BoostSecondGear, tunset.BoostFirstGear, tunset.BoostFuelcut, 90, /*isLpt*/ true, t5p.TurboType, t5p.InjectorType, t5p.MapSensorType);
                             }
@@ -1294,7 +1258,7 @@ namespace Trionic5Tools
         private void AddToInjectorConstant(string m_currentfile, int diff)
         {
             byte val = readbytefromfile(m_currentfile, GetSymbolAddress("Inj_konst!"));
-            val -= Convert.ToByte(diff);
+            val = (byte)(val - diff);
             writebyteinfile(m_currentfile, GetSymbolAddress("Inj_konst!"), val);
 
         }
@@ -2600,6 +2564,14 @@ namespace Trionic5Tools
             return retval;
         }
 
+        /// <summary>The MAP sensor of the file being tuned against the stock 2.5 bar one (3.0 bar: 1.2).</summary>
+        private double m_sensorFactor = 1;
+
+        /// <summary>A boost pressure in bar as the ECU's raw value on the file's MAP sensor.</summary>
+        private double BarToRaw(double bar) => Math.Min(254, (bar + 1) * 100 / m_sensorFactor);
+
+        private double RawToBar(byte raw) => raw * m_sensorFactor / 100 - 1;
+
         private void SetBoostRequestMap(string m_currentfile, int rowindex, int colindex, double value, double autoGearBoxPercentage, double capoff)
         {
             if(value > capoff) value = capoff;
@@ -2622,13 +2594,10 @@ namespace Trionic5Tools
             //Console.WriteLine("tuning boost request map at x = " + xt.ToString() + " y = " + yt.ToString() + " perc = " + percentage.ToString());
             byte curr_byte = readbytefromfile(m_currentfile, GetSymbolAddress( "Tryck_mat!") + (yt * cols) + xt);
             //double newval = (double)curr_byte * percentage;
-            double curr_real_value = (double)curr_byte;
-            curr_real_value /= 100;
-            curr_real_value -= 1;
+            double curr_real_value = RawToBar(curr_byte);
             if(m_resume != null) m_resume.AddToResumeTable("Changed boostrequest (MAN) value at x = " + xt.ToString() + ", y = " + yt.ToString() + " from " + curr_real_value.ToString() + " bar to " + value.ToString() + " bar");
 
-            double newval = (value + 1) * 100;
-            if (newval > 254) newval = 254;
+            double newval = BarToRaw(value);
             // don't adjust DOWN
             
             //if (newval > 236) newval = 236; // block at 1.36 bar... 
@@ -2655,13 +2624,10 @@ namespace Trionic5Tools
             // gevonden
             //Console.WriteLine("tuning boost request map at x = " + xt.ToString() + " y = " + yt.ToString() + " perc = " + percentage.ToString());
             byte curr_byte = readbytefromfile(m_currentfile, GetSymbolAddress( "Tryck_mat_a!") + (yt * cols) + xt);
-            double curr_real_value = (double)curr_byte;
-            curr_real_value /= 100;
-            curr_real_value -= 1;
+            double curr_real_value = RawToBar(curr_byte);
             //double newval = (double)curr_byte * percentage;
             if (m_resume != null) m_resume.AddToResumeTable("Changed boostrequest (AUT) value at x = " + xt.ToString() + ", y = " + yt.ToString() + " from " + curr_real_value.ToString() + " bar to " + value.ToString() + " bar");
-            double newval = (value + 1) * 100;
-            if (newval > 254) newval = 254;
+            double newval = BarToRaw(value);
             //if (newval > 236) newval = 236; // block at 1.36 bar... 
             if (curr_byte < Convert.ToByte(newval))
             {
@@ -3347,8 +3313,12 @@ namespace Trionic5Tools
         }
 
 
+        /// <summary>The fuel cut in bar a tuned file gets, and how far over the peak request it stays when that is higher.</summary>
+        private const double StockSensorFuelCut = 1.54, FuelCutMargin = 0.2;
+
         private void TuneToStage(string m_currentfile, int stage, double maxBoostValue, double maxBoostFirstGear, double maxBoostSecondGear, double maxBoostFirstGearAUT, double fuelCutLevel, double AutoGearBoxPercentage, bool isLpt, TurboType turboType, InjectorType injectorType, MapSensorType mapSensorType)
         {
+            m_sensorFactor = CalculateConversionFactor(MapSensorType.MapSensor25, mapSensorType);
             m_resume = new Trionic5Resume();
             m_resume.AddToResumeTable("Tuning your binary to stage: " + stage.ToString());
             // get the software ID from the bainery
@@ -3480,17 +3450,17 @@ namespace Trionic5Tools
             //SetIgnitionMap(m_currentfile, 15, 17, 1.5);
             //SetIgnitionMap(m_currentfile, 14, 17, 1.0);
             //SetIgnitionMap(m_currentfile, 13, 17, 0.5);
-            //byte fuelcut = (byte)((fuelCutLevel + 1) * 100);
-            SetBoostLimitMap(m_currentfile, 254 /* fuelcut */);
+            byte fuelcut = (byte)BarToRaw(Math.Max(StockSensorFuelCut, maxBoostValue + FuelCutMargin));
+            SetBoostLimitMap(m_currentfile, fuelcut);
+            m_resume.AddToResumeTable("Updated fuelcut map to: " + RawToBar(fuelcut).ToString("0.00") + " bar");
 
-            //m_resume.m_resume.AddToResumeTable("Updated fuelcut map to: " + fuelCutLevel.ToString() + " bar");
-            byte fglimit = (byte)((maxBoostFirstGear + 1) * 100);
+            byte fglimit = (byte)BarToRaw(maxBoostFirstGear);
             SetFirstGearLimiter(m_currentfile, fglimit);
             m_resume.AddToResumeTable("Updated first gear limiter (MAN) to: " + maxBoostFirstGear.ToString() + " bar");
-            byte fgalimit = (byte)((maxBoostFirstGearAUT + 1) * 100);
+            byte fgalimit = (byte)BarToRaw(maxBoostFirstGearAUT);
             SetFirstGearLimiterAutoTrans(m_currentfile, fgalimit);
             m_resume.AddToResumeTable("Updated first gear limiter (AUT) to: " + maxBoostFirstGearAUT.ToString() + " bar");
-            byte sglimit = (byte)((maxBoostSecondGear + 1) * 100);
+            byte sglimit = (byte)BarToRaw(maxBoostSecondGear);
             SetSecondGearLimiter(m_currentfile, sglimit);
             m_resume.AddToResumeTable("Updated second gear limiter (MAN) to: " + maxBoostSecondGear.ToString() + " bar");
             // <Guido> add Max_regl_temp1 Max_regl_temp2
@@ -4116,6 +4086,12 @@ namespace Trionic5Tools
             AlterTableForThreeBarSensor("Regl_tryck_fgaut!", factor);
             AlterTableForThreeBarSensor("Regl_tryck_fgm!", factor);
             AlterTableForThreeBarSensor("Regl_tryck_sgm!", factor);
+            if (IsTrionic52(m_fileInformation))
+            {
+                AlterTableForThreeBarSensor("Regl_tryck_fga!", factor);
+                AlterTableForThreeBarSensor("Knock_press!", factor);
+                AlterXAxisForThreeBarSensor("Ign_map_4_x_axis!", true, factor);
+            }
             AlterTableForThreeBarSensor("Limp_tryck_konst!", factor);
             AlterTableForThreeBarSensor("Idle_tryck!", factor);
             AlterTableForThreeBarSensor("Knock_press_tab!", factor);
@@ -4156,7 +4132,6 @@ Misfire_map_x_axis factor 1.2
 
             AlterXAxisForThreeBarSensor("Ign_map_2_x_axis!", true, factor);
             AlterXAxisForThreeBarSensor("Ign_map_3_x_axis!", true, factor);
-            //AlterXAxisForThreeBarSensor("Ign_map_4_x_axis!", false, factor);
             AlterXAxisForThreeBarSensor("Ign_map_6_x_axis!", true, factor);
             AlterXAxisForThreeBarSensor("Ign_map_8_x_axis!", true, factor);
             AlterXAxisForThreeBarSensor("Temp_reduce_x_st!", false, factor);
@@ -4178,9 +4153,13 @@ Misfire_map_x_axis factor 1.2
             //if (!m_appSettings.PreventThreeBarRescaling)
             {
                 TuneAndSmoothTable("Insp_mat!", 16);
-                TuneAndSmoothTable("Fuel_knock_mat!", 12);
                 TuneAndSmoothTableSixteen("Ign_map_0!", 18);
-                TuneAndSmoothTableSixteen("Ign_map_4!", 18);
+                // the columns move only where the axis got a new top end: T5.2's 8 wide knock axis and its own Ign_map_4! axis are just rescaled
+                if (!IsTrionic52(m_fileInformation))
+                {
+                    TuneAndSmoothTable("Fuel_knock_mat!", 12);
+                    TuneAndSmoothTableSixteen("Ign_map_4!", 18);
+                }
             }
             // ALTER Grund_last!
             // ALTER Lam_laststeg!
@@ -4215,18 +4194,6 @@ Misfire_map_x_axis factor 1.2
             PressureToTorque ptt = new PressureToTorque();
             double peak_boost = ptt.CalculatePressureFromTorque(peakTorque, turboType);
             if (!tuneBasedOnTorque) peak_boost = peakBoost;
-            double peak_boost_request = peak_boost;
-            double correction = 1.0;
-            if (mapType == MapSensorType.MapSensor30) correction = 1.2;
-            if (mapType == MapSensorType.MapSensor35) correction = 1.4;
-            if (mapType == MapSensorType.MapSensor40) correction = 1.6;
-            if (mapType == MapSensorType.MapSensor50) correction = 2.0;
-            peak_boost_request *= 100;
-            peak_boost_request += 100;
-            peak_boost_request /= correction;
-            peak_boost_request -= 100;
-            peak_boost_request /= 100;
-
             double min_pressure = -1;
             double max_pressure = peak_boost;
 
@@ -4255,16 +4222,24 @@ Misfire_map_x_axis factor 1.2
                 }
             }
 
-            if (t5p.MapSensorType != mapType)
+            // T5.2's maps have another shape than the T5.5 reference maps, so there the file's own are stretched to the new axes
+            OwnMap ownIgnition = null, ownFuel = null, ownKnockFuel = null;
+            if (IsTrionic52(m_fileInformation))
             {
-                ConvertFileToThreeBarMapSensor(m_fileInformation, t5p.MapSensorType, mapType);
+                ownIgnition = ReadOwnMap(m_File, "Ign_map_0!", "Ign_map_0_x_axis!", true, 0.1, 0);
+                ownFuel = ReadOwnMap(m_File, "Insp_mat!", "Fuel_map_xaxis!", false, FuelFactor, FuelOffset);
+                ownKnockFuel = ReadOwnMap(m_File, "Fuel_knock_mat!", "Fuel_knock_xaxis!", false, FuelFactor, FuelOffset);
             }
-            // check injector type
+            // the injector steps are for the stock sensor's Inj_konst!, so they go before the conversion that scales it
             if (t5p.InjectorType != injectorType)
             {
                 int inj_konst_diff = DetermineDifferenceInInjectorConstant(t5p.InjectorType, injectorType);
                 AddToInjectorConstant(filename, inj_konst_diff);
                 SetInjectorBatteryCorrectionMap(m_File, injectorType); //TODO: check this function for correctness!
+            }
+            if (t5p.MapSensorType != mapType)
+            {
+                ConvertFileToThreeBarMapSensor(m_fileInformation, t5p.MapSensorType, mapType);
             }
             /*if (injectorType == InjectorType.Stock) writebyteinfile(filename, GetSymbolAddress("Inj_konst!"), 19);
             else if (injectorType == InjectorType.GreenGiants) writebyteinfile(filename, GetSymbolAddress("Inj_konst!"), 18);
@@ -4287,7 +4262,7 @@ Misfire_map_x_axis factor 1.2
             else stage = 9;
 
             m_File.SetTrionicOptions(t5p);
-            TuneToStage(filename, stage, peak_boost_request, 0.52, 1.0, 0.52, 1.54, 90, isLpt, turboType, injectorType, mapType);
+            TuneToStage(filename, stage, peak_boost, 0.52, 1.0, 0.52, 1.54, 90, isLpt, turboType, injectorType, mapType);
             _localResume.ResumeTuning = m_resume.ResumeTuning.Copy();
             /*********** end of prepare phase **************/
 
@@ -4332,9 +4307,9 @@ Misfire_map_x_axis factor 1.2
                 m_File.WriteData(actualAxis, (uint)m_File.GetFileInfo().GetSymbolAddressFlash("Ign_map_0_x_axis!"));
                 _localResume.AddToResumeTable("Generated and saved new ignition map x axis");
                 //Generate the ignition map based on the axis values
-                GenerateAndSaveNewIgnitionMap(m_File, false);
+                GenerateAndSaveNewIgnitionMap(m_File, false, ownIgnition);
                 _localResume.AddToResumeTable("Generated and saved new ignition map");
-                min_pressure = -0.8;
+                min_pressure = ownFuel?.LowestBar ?? -0.8;
                 step = (max_pressure - min_pressure) / 15;
                 // now setup x axis for fuel map
                 double[] axisforFuelMap = new double[16];
@@ -4360,19 +4335,20 @@ Misfire_map_x_axis factor 1.2
                 _localResume.AddToResumeTable("Generated and saved new fuel map x axis");
 
                 //Generate the ignition map based on the axis values
-                GenerateAndSaveNewFuelMap(m_File);
+                GenerateAndSaveNewFuelMap(m_File, ownFuel);
                 _localResume.AddToResumeTable("Generated and saved new fuel map");
 
-                min_pressure = -0.3;
-                step = (max_pressure - min_pressure) / 11;
-                // now setup x axis for fuel map
-                double[] axisforFuelKnockMap = new double[12];
-                for (int i = 0; i < 12; i++)
+                min_pressure = ownKnockFuel?.LowestBar ?? -0.3;
+                // now setup x axis for fuel knock map: 12 columns, 8 on T5.2
+                int knockColumns = m_File.GetFileInfo().GetSymbolLength("Fuel_knock_xaxis!");
+                step = (max_pressure - min_pressure) / (knockColumns - 1);
+                double[] axisforFuelKnockMap = new double[knockColumns];
+                for (int i = 0; i < knockColumns; i++)
                 {
                     axisforFuelKnockMap.SetValue(min_pressure + (i * step), i);
                 }
-                byte[] actualFuelKnockAxis = new byte[12];
-                for (int i = 0; i < 12; i++)
+                byte[] actualFuelKnockAxis = new byte[knockColumns];
+                for (int i = 0; i < knockColumns; i++)
                 {
                     double currValue = Convert.ToDouble(axisforFuelKnockMap.GetValue(i));
                     currValue *= 100;
@@ -4389,13 +4365,11 @@ Misfire_map_x_axis factor 1.2
                 _localResume.AddToResumeTable("Generated and saved new fuel knock map x axis");
 
                 //Generate the ignition map based on the axis values
-                GenerateAndSaveNewFuelKnockMap(m_File);
+                GenerateAndSaveNewFuelKnockMap(m_File, ownKnockFuel);
                 _localResume.AddToResumeTable("Generated and saved new fuel knock map");
 
                 // mesh up a boost request map for this.. already possible
-                // adjust peak boost to be scaled for the mapsensor type
-
-                SetBoostRequestMaps(turboType, injectorType, mapType, m_File.GetFileInfo().Filename, peak_boost_request, 100, isLpt);
+                SetBoostRequestMaps(turboType, injectorType, mapType, m_File.GetFileInfo().Filename, peak_boost, 100, isLpt);
                 _localResume.AddToResumeTable("Generated boost request maps");
 
 
@@ -4489,12 +4463,47 @@ Misfire_map_x_axis factor 1.2
             }
         }
 
-        private void GenerateAndSaveNewFuelKnockMap(IECUFile m_File)
+        private static bool IsTrionic52(IECUFileInformation info) => info.Filelength == 0x20000;
+
+        private const double FuelFactor = 0.00390625, FuelOffset = 0.5;
+
+        /// <summary>A map as it was before the MAP sensor conversion: its cells in real units, by row over the load in bar.</summary>
+        private sealed record OwnMap(double[] Bar, double[] Cells)
+        {
+            public double LowestBar => Bar[0];
+
+            public bool Covers(double bar) => bar <= Bar[^1];
+
+            /// <summary>The value at a load, linear between the columns; the outer columns hold beyond the axis.</summary>
+            public double At(int row, double bar)
+            {
+                int c = 0;
+                while (c < Bar.Length - 2 && Bar[c + 1] <= bar) c++;
+                double t = Math.Clamp((bar - Bar[c]) / (Bar[c + 1] - Bar[c]), 0, 1);
+                int i = row * Bar.Length + c;
+                return Cells[i] + t * (Cells[i + 1] - Cells[i]);
+            }
+        }
+
+        /// <summary>A map of a file with the stock MAP sensor.</summary>
+        private static OwnMap ReadOwnMap(IECUFile file, string map, string axis, bool sixteenBit, double factor, double offset)
+        {
+            double[] Values(string symbol)
+            {
+                byte[] d = file.ReadData((uint)file.GetFileInfo().GetSymbolAddressFlash(symbol), (uint)file.GetFileInfo().GetSymbolLength(symbol));
+                return sixteenBit
+                    ? Enumerable.Range(0, d.Length / 2).Select(i => (double)(short)(d[2 * i] << 8 | d[2 * i + 1])).ToArray()
+                    : d.Select(b => (double)b).ToArray();
+            }
+            return new OwnMap(Values(axis).Select(v => v / 100 - 1).ToArray(), Values(map).Select(v => v * factor + offset).ToArray());
+        }
+
+        private void GenerateAndSaveNewFuelKnockMap(IECUFile m_File, OwnMap own)
         {
             TuningReferenceMaps _referenceMaps = new TuningReferenceMaps();
             byte[] pressure_axis = m_File.ReadData((uint)m_File.GetFileInfo().GetSymbolAddressFlash("Fuel_knock_xaxis!"), (uint)m_File.GetFileInfo().GetSymbolLength("Fuel_knock_xaxis!"));
             byte[] rpm_axis = m_File.ReadData((uint)m_File.GetFileInfo().GetSymbolAddressFlash("Fuel_map_yaxis!"), (uint)m_File.GetFileInfo().GetSymbolLength("Fuel_map_yaxis!"));
-            byte[] new_fuel_map = new byte[12 * 16];
+            byte[] new_fuel_map = new byte[pressure_axis.Length * (rpm_axis.Length / 2)];
             int fuel_map_index = 0;
             for (int rpm_index = rpm_axis.Length - 2; rpm_index >= 0; rpm_index -= 2)
             {
@@ -4518,9 +4527,9 @@ Misfire_map_x_axis factor 1.2
                     double fuel_correction = _referenceMaps.FuelCorrectionForPressureRpm(pressure, (double)irpm);
                     // add 5% 
                     fuel_correction *= 1.05;
-                    // write ignition advance into the map
-                    fuel_correction -= 0.5;
-                    fuel_correction /= 0.00390625;
+                    fuel_correction = RicherBeyondOwn(own, fuel_map_index / pressure_axis.Length, pressure, fuel_correction);
+                    fuel_correction -= FuelOffset;
+                    fuel_correction /= FuelFactor;
 
                     Int32 icorrection = Convert.ToInt32(fuel_correction);
                     if (icorrection > 255) icorrection = 255;
@@ -4531,7 +4540,7 @@ Misfire_map_x_axis factor 1.2
             m_File.WriteData(new_fuel_map, (uint)m_File.GetFileInfo().GetSymbolAddressFlash("Fuel_knock_mat!"));
         }
 
-        private void GenerateAndSaveNewFuelMap(IECUFile m_File)
+        private void GenerateAndSaveNewFuelMap(IECUFile m_File, OwnMap own)
         {
             TuningReferenceMaps _referenceMaps = new TuningReferenceMaps();
             byte[] pressure_axis = m_File.ReadData((uint)m_File.GetFileInfo().GetSymbolAddressFlash("Fuel_map_xaxis!"), (uint)m_File.GetFileInfo().GetSymbolLength("Fuel_map_xaxis!"));
@@ -4558,9 +4567,9 @@ Misfire_map_x_axis factor 1.2
                     pressure -= 100;
                     pressure /= 100;
                     double fuel_correction = _referenceMaps.FuelCorrectionForPressureRpm(pressure, (double)irpm);
-                    // write ignition advance into the map
-                    fuel_correction -= 0.5;
-                    fuel_correction /= 0.00390625;
+                    fuel_correction = RicherBeyondOwn(own, fuel_map_index / pressure_axis.Length, pressure, fuel_correction);
+                    fuel_correction -= FuelOffset;
+                    fuel_correction /= FuelFactor;
 
                     Int32 icorrection = Convert.ToInt32(fuel_correction);
                     if (icorrection > 255) icorrection = 255;
@@ -4571,6 +4580,10 @@ Misfire_map_x_axis factor 1.2
             m_File.WriteData(new_fuel_map, (uint)m_File.GetFileInfo().GetSymbolAddressFlash("Insp_mat!"));
         }
 
+
+        /// <summary>The file's own fuel where its map reaches, above that the richer of its last column and the reference.</summary>
+        private static double RicherBeyondOwn(OwnMap own, int row, double bar, double reference) =>
+            own == null ? reference : own.Covers(bar) ? own.At(row, bar) : Math.Max(own.At(row, bar), reference);
 
         public void ConvertToE85(IECUFile m_File)
         {
@@ -4597,7 +4610,7 @@ Misfire_map_x_axis factor 1.2
             {
                 double dval = Convert.ToDouble(data[t]);
                 dval *= 1.4;
-                data[t] = Convert.ToByte(dval);
+                data[t] = Convert.ToByte(Math.Min(255, dval));
             }
             m_File.WriteData(data, (uint)m_File.GetFileInfo().GetSymbolAddressFlash(symbol));
         }
@@ -4609,7 +4622,7 @@ Misfire_map_x_axis factor 1.2
             
         }
 
-        private void GenerateAndSaveNewIgnitionMap(IECUFile m_File, bool runsE85)
+        private void GenerateAndSaveNewIgnitionMap(IECUFile m_File, bool runsE85, OwnMap own = null)
         {
             //TODO: Implement
             // get the axis
@@ -4639,6 +4652,11 @@ Misfire_map_x_axis factor 1.2
                     pressure /= 100;
                     double ignition_advance = _referenceMaps.GetIgnitionAdvanceForPressureRpm(pressure, (double)irpm);
                     if (runsE85) ignition_advance = _referenceMaps.GetIgnitionAdvanceE85ForPressureRpm(pressure, (double)irpm);
+                    if (own != null)
+                    {
+                        double ownAdvance = own.At(ign_map_index / pressure_axis.Length, pressure);
+                        ignition_advance = own.Covers(pressure) ? ownAdvance : Math.Min(ownAdvance, ignition_advance);
+                    }
                     // write ignition advance into the map
                     ignition_advance *= 10; // correction factor
                     Int32 iAdvance = Convert.ToInt32(ignition_advance);
@@ -4651,7 +4669,9 @@ Misfire_map_x_axis factor 1.2
             }
             // now save the map
             m_File.WriteData(new_ignition_map, (uint)m_File.GetFileInfo().GetSymbolAddressFlash("Ign_map_0!"));
-            m_File.WriteData(new_ignition_map, (uint)m_File.GetFileInfo().GetSymbolAddressFlash("Ign_map_4!")); // save as warmup map as well
+            // the warmup map on T5.5; T5.2 uses it for something else, every stock bin has it all zero
+            if (!IsTrionic52(m_File.GetFileInfo()))
+                m_File.WriteData(new_ignition_map, (uint)m_File.GetFileInfo().GetSymbolAddressFlash("Ign_map_4!"));
         }
 
         private void ScaleInjectorConstant(double factor)
