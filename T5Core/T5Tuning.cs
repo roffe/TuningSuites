@@ -16,7 +16,12 @@ namespace Trionic5Tools
     {
         private static List<string> Lines(Trionic5Tuner t) => t.Resume.ResumeTuning.Rows.Cast<DataRow>().Select(r => r[0]?.ToString() ?? "").ToList();
 
-        private static Trionic5Tuner Tuner(bool autoChecksum) => new() { AutoUpdateChecksum = autoChecksum };
+        // for a write into bin
+        private static Trionic5Tuner Tuner(T5Binary bin, bool autoChecksum)
+        {
+            PartInfo.ThrowIfStock(bin.FileName);
+            return new() { AutoUpdateChecksum = autoChecksum };
+        }
 
         // ---- Tune me up ----
 
@@ -37,7 +42,7 @@ namespace Trionic5Tools
         /// <summary>Stage 1-3: TuneFileToStage without asking (the wizard asked); with a backup next to the file.</summary>
         public static (TuningResult result, List<string> report) TuneToStage(T5Binary bin, int stage, bool autoChecksum)
         {
-            Trionic5Tuner t = Tuner(autoChecksum);
+            Trionic5Tuner t = Tuner(bin, autoChecksum);
             TuningResult r = t.TuneFileToStage(stage, bin.FileName, bin.File, bin.Info, true);
             return (r, Lines(t));
         }
@@ -46,7 +51,7 @@ namespace Trionic5Tools
         public static (TuningResult result, List<string> report) FreeTune(T5Binary bin, double peakTorque, double peakBoost, bool byTorque, MapSensorType sensor,
             TurboType turbo, InjectorType injectors, BPCType valve, int rpmLimit, int knockTime, bool autoChecksum)
         {
-            Trionic5Tuner t = Tuner(autoChecksum);
+            Trionic5Tuner t = Tuner(bin, autoChecksum);
             // Rpm_max! holds rpm / 10 (the wizard's GetRPMLimiter in T5Suite)
             TuningResult r = t.FreeTuneBinary(bin.File, peakTorque, peakBoost, byTorque, sensor, turbo, injectors, valve, rpmLimit / 10, knockTime);
             // the writes after TuneToStage got no checksum of their own (T5Suite left it stale)
@@ -71,7 +76,7 @@ namespace Trionic5Tools
         /// </summary>
         public static List<string> ConvertMapSensor(T5Binary bin, MapSensorType from, MapSensorType to, bool autoChecksum)
         {
-            Trionic5Tuner t = Tuner(autoChecksum);
+            Trionic5Tuner t = Tuner(bin, autoChecksum);
             t.ConvertFileToThreeBarMapSensor(bin.Info, from, to);
             bin.UpdateChecksum();
             return Lines(t);
@@ -137,10 +142,10 @@ namespace Trionic5Tools
         /// <summary>Convert to E85: a backup (the project's Backups folder, else next to the file), ConvertToE85, the checksum.</summary>
         public static List<string> ConvertToE85(T5Binary bin, string backupFolder, bool autoChecksum)
         {
+            Trionic5Tuner t = Tuner(bin, autoChecksum);
             string folder = backupFolder ?? Path.GetDirectoryName(bin.FileName) ?? "";
             Directory.CreateDirectory(folder);
             File.Copy(bin.FileName, Path.Combine(folder, $"{Path.GetFileNameWithoutExtension(bin.FileName)}-backup-{DateTime.Now:MMddyyyyHHmmss}.BIN"), true);
-            Trionic5Tuner t = Tuner(autoChecksum);
             t.ConvertToE85(bin.File);
             bin.UpdateChecksum();
             return Lines(t);
@@ -159,6 +164,7 @@ namespace Trionic5Tools
         /// </summary>
         public static void MergeAdaption(T5Binary bin, byte[] ram, AdaptionMerge o, TrionicTransactionLog log, bool autoChecksum)
         {
+            PartInfo.ThrowIfStock(bin.FileName);
             string dir = Path.GetDirectoryName(bin.FileName) ?? "";
             File.Copy(bin.FileName, Path.Combine(dir, Path.GetFileNameWithoutExtension(bin.FileName) + DateTime.Now.ToString("yyyyMMddHHmmss") + "beforemergingadaptiondata.bin"), true);
             byte[] Ram(string name) => bin.Find(name) is { Start_address: > 0, Length: > 0 } sh ? SuiteCompare.ReadSram(ram, sh.Start_address, sh.Length) : null;
@@ -196,7 +202,7 @@ namespace Trionic5Tools
         public static bool SetBoostAdaption(T5Binary bin, BoostAdaption to, bool autoChecksum)
         {
             BoostAdaption ori = ReadBoostAdaption(bin);
-            Trionic5Tuner t = Tuner(autoChecksum);
+            Trionic5Tuner t = Tuner(bin, autoChecksum);
             t.Ori_boostError = ori.BoostError;
             t.Ori_rpmHighAut = ori.AutomaticHigh;
             t.Ori_rpmHighManual = ori.ManualHigh;
@@ -219,7 +225,7 @@ namespace Trionic5Tools
         public static bool SetBoostBiasStep(T5Binary bin, int step, bool autoChecksum)
         {
             int original = bin.File.GetRegulationDivisorValue();
-            bool ok = Tuner(autoChecksum).SetBoostRegulationDivisor(step, original, bin.Info);
+            bool ok = Tuner(bin, autoChecksum).SetBoostRegulationDivisor(step, original, bin.Info);
             if (ok) bin.File.SetRegulationDivisorValue(step);
             bin.UpdateChecksum();
             return ok;
@@ -236,6 +242,7 @@ namespace Trionic5Tools
         /// <summary>Change RPM limit: both code sequences and Rpm_max! (rpm / 10), then the checksum.</summary>
         public static void SetRpmLimits(T5Binary bin, int hardcoded, int software, CommonSuite.TrionicTransactionLog log)
         {
+            PartInfo.ThrowIfStock(bin.FileName);
             bin.File.SetHardcodedRPMLimit(bin.FileName, hardcoded);
             if (bin.Find("Rpm_max!") is { } sh && bin.FileAddress(sh) is var a and >= 0) bin.WriteData(a, Word(software / 10), log, "RPM limiter wizard");
             bin.UpdateChecksum();

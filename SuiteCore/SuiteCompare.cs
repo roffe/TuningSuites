@@ -181,6 +181,7 @@ namespace CommonSuite
         /// </summary>
         public static List<string> TransferMaps(SuiteBinary current, string targetFile, Func<string, SuiteBinary> open, ISet<string> selected, TrionicTransactionLog log = null)
         {
+            PartInfo.ThrowIfStock(targetFile);
             var report = new List<string>();
             string backup = Path.Combine(Path.GetDirectoryName(targetFile), Path.GetFileNameWithoutExtension(targetFile) + DateTime.Now.ToString("yyyyMMddHHmmss") + "beforetransferringmaps.bin");
             File.Copy(targetFile, backup, true);

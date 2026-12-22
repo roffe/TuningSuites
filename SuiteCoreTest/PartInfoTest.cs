@@ -26,5 +26,16 @@ namespace SuiteCoreTest
                 Environment.SetEnvironmentVariable("APPIMAGE", before);
             }
         }
+
+        [TestMethod]
+        public void OnlyBinsInTheLibraryAreStock()
+        {
+            string t7 = PartInfo.StockFolder("T7");
+            StringAssert.StartsWith(PartInfo.StockProblem(Path.Combine(t7, "5168646.bin")), "5168646.bin is in the library");
+            Assert.IsNotNull(PartInfo.StockProblem(Path.Combine(t7, "..", "T8", "x.BIN")));
+            Assert.IsNull(PartInfo.StockProblem(Path.Combine(t7, "5168646.xml")));
+            Assert.IsNull(PartInfo.StockProblem(Path.Combine(t7, "..", "..", "mine.bin")));
+            Assert.IsNull(PartInfo.StockProblem(Path.Combine(AppContext.BaseDirectory, "Binaries2", "mine.bin")));
+        }
     }
 }

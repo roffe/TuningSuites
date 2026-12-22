@@ -148,6 +148,7 @@ public partial class HexViewerViewModel : DocumentViewModel
 
     public void Save()
     {
+        PartInfo.ThrowIfStock(FileName);
         File.Copy(FileName, FileName + "-backup" + DateTime.Now.Ticks, true);
         File.WriteAllBytes(FileName, Document.Memory.ToArray());
         IsModified = false;

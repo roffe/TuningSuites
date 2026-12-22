@@ -284,6 +284,7 @@ namespace SuiteApp.Services
         /// <returns>local path, or null when cancelled</returns>
         public static async Task<string?> SaveFile(Window owner, string title, string filterName, string extension, string? suggestedName)
         {
+            string? path;
             owner.IsEnabled = false; // see OpenFile
             try
             {
@@ -295,12 +296,15 @@ namespace SuiteApp.Services
                     ShowOverwritePrompt = true,
                     FileTypeChoices = new[] { new FilePickerFileType(filterName) { Patterns = new[] { "*." + extension } } },
                 });
-                return file?.TryGetLocalPath();
+                path = file?.TryGetLocalPath();
             }
             finally
             {
                 owner.IsEnabled = true;
             }
+            if (path == null || CommonSuite.PartInfo.StockProblem(path) is not { } problem) return path;
+            await Info(owner, problem);
+            return null;
         }
 
         /// <summary>

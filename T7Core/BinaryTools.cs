@@ -30,6 +30,7 @@ namespace T7
         /// </summary>
         public static int CopyAddressTable(string source, string target, bool autoFixFooter)
         {
+            PartInfo.ThrowIfStock(target);
             byte[] from = File.ReadAllBytes(source), to = File.ReadAllBytes(target);
             int a = AddressTableOffset(from), b = AddressTableOffset(to);
             if (a == 0 || b == 0) throw new InvalidOperationException("No address table found");

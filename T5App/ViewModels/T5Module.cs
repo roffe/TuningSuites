@@ -175,6 +175,7 @@ public partial class T5Module : EcuModule
         int before = TransactionLog?.TransCollection.Count ?? 0;
         try
         {
+            PartInfo.ThrowIfStock(bin.FileName);
             bin.File.SetTransactionLog(TransactionLog);
             bin.File.SetAutoUpdateChecksum(Settings.AutoChecksum);
             bin.File.SetTrionicOptions(props);

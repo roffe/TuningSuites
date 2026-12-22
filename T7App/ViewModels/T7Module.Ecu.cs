@@ -287,6 +287,7 @@ public partial class T7Module
             ShowInfo("An active CAN bus connection is needed to get data from the ECU");
             return;
         }
+        PartInfo.ThrowIfStock(bin.FileName);
         int before = TransactionLog?.TransCollection.Count ?? 0;
         foreach (SymbolHelper sh in SyncSymbols(bin))
         {

@@ -82,6 +82,7 @@ namespace T7
         /// <summary>Ok: the tables back into the binary in row order, then the checksum. Short names longer than 4 are cut.</summary>
         public static void Write(T7Binary bin, IReadOnlyList<SIDIHelper> rows, bool autoFixFooter)
         {
+            PartInfo.ThrowIfStock(bin.FileName);
             var edit = new T7SidEdit();
             if (!edit.init(bin.FileName)) throw new InvalidOperationException("File not compatible!");
             string[] Table(IEnumerable<SIDIHelper> r) => r.SelectMany(h => new[] { h.Symbol.Length > 4 ? h.Symbol[..4] : h.Symbol, h.AddressSRAM.ToString("X6"), h.Value }).ToArray();

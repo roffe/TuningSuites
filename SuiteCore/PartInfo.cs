@@ -23,6 +23,22 @@ namespace CommonSuite
 
         private static string AppImageFolder => Environment.GetEnvironmentVariable("APPIMAGE") is { Length: > 0 } image ? Path.GetDirectoryName(image) : null;
 
+        /// <summary>Why a file can't be written: it is a bin in the library (Binaries and its folders). Null for any other file.</summary>
+        public static string StockProblem(string file)
+        {
+            string library = Path.GetDirectoryName(StockFolder("T5")) + Path.DirectorySeparatorChar;
+            var ignoreCase = StringComparison.OrdinalIgnoreCase;
+            return file.EndsWith(".bin", ignoreCase) && Path.GetFullPath(file).StartsWith(library, OperatingSystem.IsLinux() ? StringComparison.Ordinal : ignoreCase)
+                ? $"{Path.GetFileName(file)} is in the library of stock binaries, which is read only. Save a copy in another folder with File > Save as... and edit that one."
+                : null;
+        }
+
+        /// <summary>Before a bin is written: throws for one in the library, which file rights don't protect from an administrator.</summary>
+        public static void ThrowIfStock(string file)
+        {
+            if (StockProblem(file) is { } problem) throw new UnauthorizedAccessException(problem);
+        }
+
         /// <summary>&lt;name&gt;.bin in the ECU's stock bins, any letter case.</summary>
         public static string StockBinary(string ecu, string name)
         {

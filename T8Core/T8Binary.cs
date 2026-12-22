@@ -118,6 +118,7 @@ namespace T8SuitePro
         /// </summary>
         public override void UpdateChecksum()
         {
+            PartInfo.ThrowIfStock(FileName);
             ChecksumResult result = VerifyChecksum(true, (_, _, _) => true);
             if (result != ChecksumResult.Ok || VerifyChecksum() != ChecksumResult.Ok)
                 throw new InvalidOperationException($"The checksum of {Path.GetFileName(FileName)} could not be updated ({result}).");
@@ -385,6 +386,7 @@ namespace T8SuitePro
         /// </summary>
         public override void CopyAddressTable(string target)
         {
+            PartInfo.ThrowIfStock(target);
             int a = AddressTableStart(FileName), b = AddressTableStart(target);
             if (a <= 17 || b <= 17) throw new InvalidOperationException("No address table found");
             byte[] from = File.ReadAllBytes(FileName), to = File.ReadAllBytes(target);

@@ -140,6 +140,7 @@ namespace T7
             Func<string, bool> askYesNo, TrionicTransactionLog log = null)
         {
             string file = bin.FileName;
+            PartInfo.ThrowIfStock(file);
             var header = new T7FileHeader();
             header.init(file, autoFixFooter);
             string sw = header.getSoftwareVersion();

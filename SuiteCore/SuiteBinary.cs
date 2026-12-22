@@ -78,6 +78,7 @@ namespace CommonSuite
         public void WriteData(int address, byte[] data, TrionicTransactionLog log = null, string note = "")
         {
             if (address <= 0 || address >= FileLength) return;
+            PartInfo.ThrowIfStock(FileName);
             byte[] before = Read(address, data.Length);
             using (var fs = new FileStream(FileName, FileMode.Open, FileAccess.Write))
             {

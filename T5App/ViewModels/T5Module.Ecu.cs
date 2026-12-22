@@ -58,7 +58,7 @@ public partial class T5Module
         if (file == T5Ecu.NoDate)
         {
             file = DateTime.Now;
-            bin.File.SetMemorySyncDate(file);
+            if (PartInfo.StockProblem(bin.FileName) == null) bin.File.SetMemorySyncDate(file);
         }
         DateTime ecu = await Ecu.ReadSyncDateAsync();
         return (file, ecu == T5Ecu.NoDate ? DateTime.MinValue : ecu);
@@ -100,6 +100,11 @@ public partial class T5Module
     private async Task SyncMapsAsync(bool toFile, DateTime file, DateTime ecu)
     {
         if (T5 is not { } bin) return;
+        if (toFile && PartInfo.StockProblem(bin.FileName) is { } problem)
+        {
+            ShowInfo(problem);
+            return;
+        }
         Project?.Logbook.WriteLogbookEntry(LogbookEntryType.SynchronizationStarted, toFile ? "ECU to binary" : "binary to ECU");
         var maps = bin.Symbols.Cast<SymbolHelper>().Where(sh => sh.Start_address > 0 && sh.Length > 0 && bin.FileAddress(sh) >= 0).ToList();
         int done = 0;
@@ -242,6 +247,7 @@ public partial class T5Module
     public async Task UploadSramAsync(string file, bool toFileToo)
     {
         if (T5 is not { } bin || !EcuConnected) return;
+        if (toFileToo) PartInfo.ThrowIfStock(bin.FileName);
         byte[] ram = await System.IO.File.ReadAllBytesAsync(file);
         // a T5 SRAM image is 32 KB; anything else would write zeros or garbage into every map (T5Suite took any file)
         if (ram.Length != 0x8000)

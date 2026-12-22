@@ -28,6 +28,7 @@ namespace T7
 
         public static void WriteEsp(T7Binary bin, byte value, bool autoFixFooter)
         {
+            PartInfo.ThrowIfStock(bin.FileName);
             var esp = new T7EspEdit();
             if (!esp.loadFile(bin.FileName)) throw new InvalidOperationException("File not compatible!");
             esp.setEspValue(value);
@@ -71,6 +72,7 @@ namespace T7
         public static void WriteTcm(T7Binary bin, TcmLimit before, TcmLimit after, bool autoFixFooter, TrionicTransactionLog log = null)
         {
             if (before == after) return;
+            PartInfo.ThrowIfStock(bin.FileName);
             SymbolHelper sh = bin.FindAny(TcmOffset) ?? throw new InvalidOperationException("File not compatible, symbol VIOSCal.M_TCMOffset missing!");
             var tcm = new TCMLimitEdit();
             if (!tcm.loadFile(bin.FileName, bin.FileAddress(sh))) throw new InvalidOperationException("File not compatible!");

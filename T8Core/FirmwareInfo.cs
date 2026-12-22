@@ -67,6 +67,7 @@ namespace T8SuitePro
         /// </summary>
         public static void Apply(T8Binary bin, FirmwareEdit edit, TrionicTransactionLog log = null)
         {
+            PartInfo.ThrowIfStock(bin.FileName);
             byte[] before = File.ReadAllBytes(bin.FileName);
             var header = new T8Header();
             header.init(bin.FileName);

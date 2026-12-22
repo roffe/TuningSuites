@@ -85,8 +85,9 @@ public partial class T8Module : EcuModule
     /// </summary>
     private async Task CheckChecksumAsync(T8Binary bin)
     {
-        bool correct = Settings.AutoChecksum;
-        ChecksumResult result = await Task.Run(() => bin.VerifyChecksum(correct, AskChecksumUpdate));
+        bool stock = PartInfo.StockProblem(bin.FileName) != null;
+        bool correct = Settings.AutoChecksum && !stock;
+        ChecksumResult result = await Task.Run(() => bin.VerifyChecksum(correct, stock ? (_, _, _) => false : AskChecksumUpdate));
         ChecksumText = result switch
         {
             ChecksumResult.Ok => "Checksum: OK",
@@ -100,8 +101,9 @@ public partial class T8Module : EcuModule
     // a file that isn't the open one (Recover ECU): its layer-2 method from its own stored value
     private Task<ChecksumResult> VerifyFileChecksumAsync(string file)
     {
-        bool correct = Settings.AutoChecksum;
-        return Task.Run(() => ChecksumT8.VerifyChecksum(file, correct, AskChecksumUpdate));
+        bool stock = PartInfo.StockProblem(file) != null;
+        bool correct = Settings.AutoChecksum && !stock;
+        return Task.Run(() => ChecksumT8.VerifyChecksum(file, correct, stock ? (_, _, _) => false : AskChecksumUpdate));
     }
 
     private static bool AskChecksumUpdate(string layer, string inFile, string real) =>

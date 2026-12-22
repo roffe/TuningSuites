@@ -90,6 +90,7 @@ namespace T8SuitePro
         /// </summary>
         public List<string> Apply(T8Binary bin, TrionicTransactionLog log)
         {
+            PartInfo.ThrowIfStock(bin.FileName);
             string backup = $"{Path.GetFileNameWithoutExtension(bin.FileName)}-{DateTime.Now:yyyyMMddHHmmss}-BACKUP-BEFORE-WIZARD-{Name}.bin";
             char[] invalid = [.. Path.GetInvalidFileNameChars(), .. Path.GetInvalidPathChars()];
             File.Copy(bin.FileName, Path.Combine(Path.GetDirectoryName(bin.FileName) ?? "", string.Concat(backup.Where(c => !invalid.Contains(c)))), true);

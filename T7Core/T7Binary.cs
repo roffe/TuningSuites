@@ -59,7 +59,7 @@ namespace T7
             try
             {
                 var header = new T7FileHeader();
-                if (header.init(fileName, autoFixFooter))
+                if (header.init(fileName, autoFixFooter && PartInfo.StockProblem(fileName) == null))
                 {
                     softwareVersion = header.getSoftwareVersion();
                     sramOffset = header.getSramOffset();
@@ -155,6 +155,7 @@ namespace T7
 
         public void UpdateChecksum(bool autoFixFooter)
         {
+            PartInfo.ThrowIfStock(FileName);
             for (int pass = 0; pass < 3; pass++)
             {
                 ChecksumT7.UpdateChecksum(FileName, autoFixFooter);

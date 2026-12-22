@@ -62,8 +62,9 @@ public partial class T7Module : EcuModule
     protected override async Task VerifyChecksumAsync()
     {
         if (Binary is not { } bin) return;
-        ChecksumResult result = await Task.Run(() => ChecksumT7.VerifyChecksum(bin.FileName, Settings.AutoChecksum, Settings.AutoFixFooter,
-            (_, _, _) => UserPrompt.AskYesNo("Checksums did not verify ok, do you want to recalculate and update the checksums?", "Question")));
+        bool stock = PartInfo.StockProblem(bin.FileName) != null;
+        ChecksumResult result = await Task.Run(() => ChecksumT7.VerifyChecksum(bin.FileName, Settings.AutoChecksum && !stock, Settings.AutoFixFooter && !stock,
+            (_, _, _) => !stock && UserPrompt.AskYesNo("Checksums did not verify ok, do you want to recalculate and update the checksums?", "Question")));
         ShowInfo(result == ChecksumResult.Ok ? "Checksums verified and all matched!" : "Checksums did not verify ok!");
     }
 

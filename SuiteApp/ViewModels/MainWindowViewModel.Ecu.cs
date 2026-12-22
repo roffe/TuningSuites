@@ -272,9 +272,9 @@ public abstract partial class MainWindowViewModel
             {
                 bin.UpdateChecksum();
             }
-            catch (InvalidOperationException e)
+            catch (Exception e) when (e is InvalidOperationException or IOException or UnauthorizedAccessException)
             {
-                // a file without the footer the checksum needs: nothing to flash
+                // a file without the footer the checksum needs, or one that can't be written: nothing to flash
                 ShowInfo("The checksum could not be updated, nothing was flashed: " + e.Message);
                 return null;
             }

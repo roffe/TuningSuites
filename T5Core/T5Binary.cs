@@ -173,6 +173,7 @@ namespace Trionic5Tools
 
         public override void UpdateChecksum()
         {
+            PartInfo.ThrowIfStock(FileName);
             File.UpdateChecksum();
             if (!File.ValidateChecksum()) throw new InvalidOperationException($"The checksum of {Path.GetFileName(FileName)} does not verify after updating it.");
         }
