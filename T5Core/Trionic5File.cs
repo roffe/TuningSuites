@@ -516,6 +516,13 @@ namespace Trionic5Tools
             _props.Lambdacontrol = GetPgmStatusValue(PGMStatusbit.Lambdacontrol);
             _props.Lambdacontrolduringidle = GetPgmStatusValue(PGMStatusbit.Lambdacontrolduringidle);
             _props.Lambdacontrolduringtransients = GetPgmStatusValue(PGMStatusbit.Lambdacontrolduringtransients);
+            _props.Loadcontrol = GetPgmStatusValue(PGMStatusbit.Loadcontrol);
+            _props.Purge = GetPgmStatusValue(PGMStatusbit.Purge);
+            _props.Tempcompwithactivelambdacontrol = GetPgmStatusValue(PGMStatusbit.Tempcompwithactivelambdacontrol);
+            _props.Temperaturecompensation = GetPgmStatusValue(PGMStatusbit.Temperaturecompensation);
+            _props.ThrottleAccRetadjustsimultMY95 = GetPgmStatusValue(PGMStatusbit.ThrottleAccRetadjustsimultMY95);
+            _props.WOTenrichment = GetPgmStatusValue(PGMStatusbit.WOTenrichment);
+            _props.Usesseparateinjmapduringidle = GetPgmStatusValue(PGMStatusbit.Usesseparateinjmapduringidle);
             if (GetSymbolLength("Pgm_mod!") > 4)
             {
                 _props.Loadbufferduringidle = GetPgmStatusValue(PGMStatusbit.Loadbufferduringidle);
@@ -526,13 +533,6 @@ namespace Trionic5Tools
                 _props.Knockregulatingdisabled = GetPgmStatusValue(PGMStatusbit.Knockregulatingdisabled);
                 _props.Constantangle = GetPgmStatusValue(PGMStatusbit.Constantangle);
                 _props.PurgevalveMY94 = GetPgmStatusValue(PGMStatusbit.PurgevalveMY94);
-                _props.Loadcontrol = GetPgmStatusValue(PGMStatusbit.Loadcontrol);
-                _props.Purge = GetPgmStatusValue(PGMStatusbit.Purge);
-                _props.Tempcompwithactivelambdacontrol = GetPgmStatusValue(PGMStatusbit.Tempcompwithactivelambdacontrol);
-                _props.Temperaturecompensation = GetPgmStatusValue(PGMStatusbit.Temperaturecompensation);
-                _props.ThrottleAccRetadjustsimultMY95 = GetPgmStatusValue(PGMStatusbit.ThrottleAccRetadjustsimultMY95);
-                _props.WOTenrichment = GetPgmStatusValue(PGMStatusbit.WOTenrichment);
-                _props.Usesseparateinjmapduringidle = GetPgmStatusValue(PGMStatusbit.Usesseparateinjmapduringidle);
             }
             FileInfo _fi = new FileInfo(m_currentFile);
             if (_fi.Length == 0x40000)

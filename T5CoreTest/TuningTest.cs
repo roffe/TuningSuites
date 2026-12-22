@@ -187,6 +187,30 @@ namespace T5CoreTest
         });
 
         [TestMethod]
+        public void EveryFirmwareFlagIsReadAndSaved() => InTemp(dir =>
+        {
+            foreach (string name in new[] { "4300810.bin", "5165212.bin" })
+            {
+                T5Binary bin = OpenCopy(dir, name);
+                byte[] stock = File.ReadAllBytes(bin.FileName);
+                // T5.2's 4 bytes have no extended flags and no VSS; its second lambda sensor and the ECU type aren't written
+                string[] skip = bin.File.GetTrionicProperties().HasVSSOptions ? ["Car104", "HasVSSOptions", "ExtendedProgramModeOptions", "IsTrionic55"]
+                    : ["Car104", "HasVSSOptions", "ExtendedProgramModeOptions", "IsTrionic55", "SecondO2Enable", "VSSactive", "Tank_diagnosticsactive",
+                        "Loadbufferduringidle", "Constidleignangleduringgearoneandtwo", "NofuelcutR12", "Airpumpcontrol", "Normalasperatedengine",
+                        "Knockregulatingdisabled", "Constantangle", "PurgevalveMY94"];
+                foreach (var flag in typeof(Trionic5Properties).GetProperties().Where(p => p.PropertyType == typeof(bool) && !skip.Contains(p.Name)))
+                {
+                    File.WriteAllBytes(bin.FileName, stock);
+                    Trionic5Properties p = bin.File.GetTrionicProperties();
+                    bool was = (bool)flag.GetValue(p)!;
+                    flag.SetValue(p, !was);
+                    bin.File.SetTrionicOptions(p);
+                    Assert.AreEqual(!was, (bool)flag.GetValue(bin.File.GetTrionicProperties())!, $"{name} {flag.Name}");
+                }
+            }
+        });
+
+        [TestMethod]
         public void InjectorConstantIsTheSameInEveryOrder() => InTemp(dir =>
         {
             // 21 stock, 16 with 630s, × 1.2 for the 3.0 bar sensor
