@@ -448,33 +448,28 @@ namespace T7
             sw.Start();
             CastProgressEvent("Importing symbols", 90);
 
+            // the first row of each name and address wins, as in T7Suite; rows without an address are skipped
+            var rows = new Dictionary<(string, long), DataRow>();
+            foreach (DataRow dr in dt.Rows)
+                if (dr["FLASHADDRESS"] is int address) rows.TryAdd((dr["SYMBOLNAME"].ToString(), address), dr);
             try
             {
                 foreach (SymbolHelper sh in collection)
                 {
-                    foreach (DataRow dr in dt.Rows)
+                    if (!rows.TryGetValue((sh.Varname, sh.Flash_start_address), out DataRow dr)) continue;
+                    // Swap varname and userdescription
+                    if (sh.Varname.StartsWith("Symbolnumber "))
                     {
-                        if (dr["SYMBOLNAME"].ToString() == sh.Varname)
-                        {
-                            if (sh.Flash_start_address == Convert.ToInt32(dr["FLASHADDRESS"]))
-                            {
-                                // Swap varname and userdescription
-                                if (sh.Varname.StartsWith("Symbolnumber "))
-                                {
-                                    sh.Userdescription = sh.Varname;
-                                    sh.Varname = dr["DESCRIPTION"].ToString();
-                                }
-                                else
-                                {
-                                    sh.Userdescription = dr["DESCRIPTION"].ToString();
-                                }
-
-                                sh.Description = SymbolTranslator.ToHelpText(sh.Varname, LanguageID);
-                                sh.createAndUpdateCategory(sh.Varname);
-                                break;
-                            }
-                        }
+                        sh.Userdescription = sh.Varname;
+                        sh.Varname = dr["DESCRIPTION"].ToString();
                     }
+                    else
+                    {
+                        sh.Userdescription = dr["DESCRIPTION"].ToString();
+                    }
+
+                    sh.Description = SymbolTranslator.ToHelpText(sh.Varname, LanguageID);
+                    sh.createAndUpdateCategory(sh.Varname);
                 }
             }
             catch (Exception E)
@@ -520,13 +515,33 @@ namespace T7
             string repositoryfilename = Path.Combine(AppContext.BaseDirectory, "repository", String.Format("{0}{1:yyyyMMddHHmmss}{2}.xml", Path.GetFileNameWithoutExtension(filename), File.GetCreationTime(filename), checkstring));
             string exactxmlfile = Path.Combine(Path.GetDirectoryName(filename), Path.GetFileNameWithoutExtension(filename) + ".xml");
             
+            // a descriptor that can't be read is left as it is for the user to repair, not overwritten with the names it lost
+            bool damaged = false;
+            void Read(string xml)
+            {
+                try
+                {
+                    // its rows are named after the bin it was saved for, which may have been renamed since
+                    string rows = SymbolXMLFile.GetFileDescriptionFromFile(xml);
+                    if (rows != string.Empty) dt.TableName = rows;
+                    dt.ReadXml(xml);
+                }
+                catch (Exception E)
+                {
+                    damaged = true;
+                    dt.Clear();
+                    logger.Warn(E, "Could not read " + xml);
+                    UserPrompt.Show(Path.GetFileName(xml) + " could not be read: " + E.Message + "\n\nIts symbol names are not loaded and the file is left as it is. Repair it or delete it.", "Symbol names");
+                }
+            }
+
             if (File.Exists(exactxmlfile))
             {
-                dt.ReadXml(exactxmlfile);
+                Read(exactxmlfile);
             }
             else if (File.Exists(repositoryfilename))
             {
-                dt.ReadXml(repositoryfilename);
+                Read(repositoryfilename);
             }
             else
             {
@@ -536,7 +551,7 @@ namespace T7
                 {
                     if (Path.GetFileName(xmlfile).StartsWith(Path.GetFileNameWithoutExtension(filename)))
                     {
-                        dt.ReadXml(xmlfile);
+                        Read(xmlfile);
                         logger.Debug(String.Format("Read: {0} symbols from {1}", dt.Rows.Count, xmlfile));
                         break;
                     }
@@ -591,7 +606,18 @@ namespace T7
                 }
             }
             ImportSymbols(dt, m_symbols, LanguageID);
-            SymbolXMLFile.SaveAdditionalSymbols(filename, m_symbols);
+            if (!damaged)
+            {
+                try
+                {
+                    SymbolXMLFile.SaveAdditionalSymbols(filename, m_symbols);
+                }
+                catch (Exception E) when (E is IOException or UnauthorizedAccessException)
+                {
+                    // a read-only folder: the names stay loaded and the pedal fixup still runs
+                    logger.Debug(E);
+                }
+            }
             FixXAccPedal(m_symbols);
             dt.Dispose();
         }

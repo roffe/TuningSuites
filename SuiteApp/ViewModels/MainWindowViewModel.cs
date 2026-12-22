@@ -133,6 +133,10 @@ public abstract partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     private bool _isBusy;
 
+    /// <summary>A file is being parsed (T7 writes &lt;bin&gt;.xml then): the main view shows a modal progress and closing waits.</summary>
+    [ObservableProperty]
+    private bool _isOpening;
+
     public bool HasFile => Binary != null;
 
     /// <summary>The open project, null when a plain file is open.</summary>
@@ -240,8 +244,8 @@ public abstract partial class MainWindowViewModel : ObservableObject
     /// <summary>The open file's ECU's realtime session is open: new viewers show the ECU's data.</summary>
     protected bool EcuConnected => Module.EcuConnected;
 
-    /// <summary>Why the program can't close now (a flash or an autotune in progress), null when it can.</summary>
-    public string? CloseBlocker => Modules.Select(m => m.CloseBlocker).FirstOrDefault(b => b != null);
+    /// <summary>Why the program can't close now (a file opening, a flash or an autotune in progress), null when it can.</summary>
+    public string? CloseBlocker => IsOpening ? "Wait until the file has been opened." : Modules.Select(m => m.CloseBlocker).FirstOrDefault(b => b != null);
 
     /// <summary>The program closes: every ECU released.</summary>
     public void Shutdown()
@@ -307,7 +311,16 @@ public abstract partial class MainWindowViewModel : ObservableObject
             if (ecu != Module && !await SwitchToAsync(ecu)) return false;
             AddRecent(path);
             ReadOnlyText = new FileInfo(path).IsReadOnly ? "File is READ ONLY" : "File access OK";
-            SuiteBinary bin = await Task.Run(() => ecu.OpenBinary(file));
+            IsOpening = true;
+            SuiteBinary bin;
+            try
+            {
+                bin = await Task.Run(() => ecu.OpenBinary(file));
+            }
+            finally
+            {
+                IsOpening = false;
+            }
 
             // grouped by category and sorted by it ascending for every ECU (its order inside a category); the view filters as it's
             // made, so the ECU's filter first

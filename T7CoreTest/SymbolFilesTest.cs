@@ -1,9 +1,12 @@
+using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using CommonSuite;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using T7;
+using TrionicCANLib.API;
 
 namespace T7CoreTest
 {
@@ -87,6 +90,47 @@ namespace T7CoreTest
             T7Binary other = Copy(Path.GetFileName(stripped), "other.bin");
             Assert.IsTrue(SymbolFiles.ImportXml(other, Path.Combine(m_dir, "stripped.xml")));
             Assert.IsNotNull(other.Symbols.Cast<SymbolHelper>().FirstOrDefault(s => s.Varname == "Test.Name"));
+        }
+
+        [TestMethod]
+        public void DescriptorFollowsARenamedBin()
+        {
+            // its rows are named after the bin it was saved for: renamed with the bin, its names still load and it isn't emptied
+            T7Binary bin = Copy("5168646.bin");
+            bin.Find("IgnNormCal.Map").Userdescription = "my note";
+            SymbolXMLFile.SaveAdditionalSymbols(bin.FileName, bin.Symbols);
+            File.Move(bin.FileName, Path.Combine(m_dir, "mytune.bin"));
+            File.Move(Path.Combine(m_dir, "5168646.xml"), Path.Combine(m_dir, "mytune.xml"));
+
+            T7Binary renamed = T7Binary.Open(Path.Combine(m_dir, "mytune.bin"), 0, false);
+            Assert.AreEqual("my note", renamed.Symbols.Cast<SymbolHelper>().First(s => s.Varname == "IgnNormCal.Map").Userdescription);
+            StringAssert.Contains(File.ReadAllText(Path.Combine(m_dir, "mytune.xml")), "my note");
+        }
+
+        [TestMethod]
+        public void DamagedDescriptorIsReportedAndKept()
+        {
+            T7Binary bin = Copy("5168646.bin");
+            bin.Find("IgnNormCal.Map").Userdescription = "my note";
+            SymbolXMLFile.SaveAdditionalSymbols(bin.FileName, bin.Symbols);
+            string xml = Path.Combine(m_dir, "5168646.xml");
+            byte[] full = File.ReadAllBytes(xml);
+            byte[] half = full[..(full.Length / 2)];
+            File.WriteAllBytes(xml, half);
+
+            var shown = new List<string>();
+            Action<string, string> notify = UserPrompt.Notify;
+            UserPrompt.Notify = (text, caption) => shown.Add(text);
+            try
+            {
+                T7Binary.Open(bin.FileName, 0, false);
+            }
+            finally
+            {
+                UserPrompt.Notify = notify;
+            }
+            Assert.IsTrue(shown.Any(t => t.StartsWith("5168646.xml could not be read")));
+            CollectionAssert.AreEqual(half, File.ReadAllBytes(xml));
         }
     }
 }

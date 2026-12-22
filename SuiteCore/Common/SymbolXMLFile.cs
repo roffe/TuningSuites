@@ -4,6 +4,7 @@ using System.Linq;
 using NLog;
 using System.IO;
 using System.Data;
+using System.Xml;
 
 namespace CommonSuite
 {
@@ -11,32 +12,21 @@ namespace CommonSuite
     {
         private readonly static Logger logger = LogManager.GetCurrentClassLogger();
 
+        /// <summary>The name of a descriptor's rows, the bin it was saved for; "" when it has no rows or isn't XML.</summary>
         public static string GetFileDescriptionFromFile(string file)
         {
-            string retval = string.Empty;
             try
             {
-                using (StreamReader sr = new StreamReader(file))
-                {
-                    sr.ReadLine();
-                    sr.ReadLine();
-                    string name = sr.ReadLine();
-                    name = name.Trim();
-                    name = name.Replace("<", "");
-                    name = name.Replace(">", "");
-                    name = name.Replace("_x0020_", " ");
-                    for (int i = 0; i <= 9; i++)
-                    {
-                        name = name.Replace("_x003" + i.ToString() + "_", i.ToString());
-                    }
-                    retval = name;
-                }
+                using XmlReader r = XmlReader.Create(file);
+                r.MoveToContent();
+                while (r.Read())
+                    if (r.NodeType == XmlNodeType.Element) return XmlConvert.DecodeName(r.LocalName);
             }
             catch (Exception E)
             {
                 logger.Debug(E);
             }
-            return retval;
+            return string.Empty;
         }
 
         public static void SaveAdditionalSymbols(string filename, SymbolCollection collection)
@@ -49,10 +39,6 @@ namespace CommonSuite
                 dt.Columns.Add("DESCRIPTION");
 
                 string xmlfilename = Path.Combine(Path.GetDirectoryName(filename), Path.GetFileNameWithoutExtension(filename) + ".xml");
-                if (File.Exists(xmlfilename))
-                {
-                    File.Delete(xmlfilename);
-                }
                 foreach (SymbolHelper sh in collection)
                 {
                     if (sh.Userdescription != "")
@@ -68,7 +54,10 @@ namespace CommonSuite
                         }
                     }
                 }
-                dt.WriteXml(xmlfilename);
+                // written aside and moved over: the program closing mid-write leaves the old descriptor, not half a new one
+                string tmp = xmlfilename + ".tmp";
+                dt.WriteXml(tmp);
+                File.Move(tmp, xmlfilename, true);
             }
         }
     }

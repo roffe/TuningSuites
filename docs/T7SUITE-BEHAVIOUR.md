@@ -550,6 +550,7 @@ There is no checksum update of the result.
 **Sidecar `<bin>.xml`** (always written: on open, on user-description edit, after import). One row per symbol with a user description:
 - (Userdescription, number, address, Varname) when Userdescription == "Symbolnumber <number>";
 - else (Varname, number, address, Userdescription).
+- Its rows are named after the bin (`DataTable.WriteXml`). On open (`TryToLoadAdditionalSymbols`) T7Suite reads `<bin>.xml`, else `repository\<bin><creation time><partnumber><software>.xml` in the program folder, else the first `<bin>*.xml` in the bin's folder, into a table named after the open bin: a bin renamed with its xml reads no rows, and the save then overwrites the descriptor with an empty one. It deletes `<bin>.xml` before writing it again. An xml that doesn't parse throws, and the open goes on without names and without the X_AccPedal fixup; so does a save that fails (read-only folder). The import compares every symbol against every row; a matching name whose address is empty throws and stops the import for the symbols after it.
 
 **Export symbollist as CSV** (symbol menu):
 - `{Varname with ','→'.'},{address},{SRAM address},{length},{number},{type},{userdescription}`: decimal, no header.
