@@ -164,6 +164,29 @@ namespace T5CoreTest
         });
 
         [TestMethod]
+        public void MapSensorKeepsTheLimitsAtTheirPressure() => InTemp(dir =>
+        {
+            T5Binary bin = OpenCopy(dir, "5165212.bin");
+            int[] Values(string symbol)
+            {
+                byte[] raw = Raw(bin, symbol);
+                return bin.IsSixteenBitTable(symbol) ? [.. raw.Chunk(2).Select(b => b[0] << 8 | b[1])] : [.. raw.Select(b => (int)b)];
+            }
+            string[] pressures = ["Max_regl_temp_1!", "Max_regl_temp_2!", "Ign_map_7_x_axis!", "Purge_map_xaxis!"];
+            int[][] before = pressures.Select(Values).ToArray();
+            T5Tuning.ConvertMapSensor(bin, MapSensorType.MapSensor25, MapSensorType.MapSensor30, true);
+            for (int i = 0; i < pressures.Length; i++)
+            {
+                CollectionAssert.AreEqual(before[i].Select(v => (int)(v / 1.2)).ToArray(), Values(pressures[i]), pressures[i]);
+                Assert.AreEqual(120, bin.ScalePercent(pressures[i]), pressures[i]);
+            }
+
+            // the wizards open the temperature limits up to 1.5 bar on every sensor
+            T5Tuning.TuneToStage(bin, 1, true);
+            Assert.IsTrue(Values("Max_regl_temp_1!").All(v => v == 208), string.Join(" ", Values("Max_regl_temp_1!")));
+        });
+
+        [TestMethod]
         public void InjectorConstantIsTheSameInEveryOrder() => InTemp(dir =>
         {
             // 21 stock, 16 with 630s, × 1.2 for the 3.0 bar sensor

@@ -305,7 +305,7 @@ namespace Trionic5Tools
 
         private static readonly string[] Scalable =
         [
-            "Tryck_mat", "Regl_tryck", "Tryck_vakt_tab", "Idle_tryck", "Limp_tryck_konst", "Knock_press", "Turbo_knock_tab", "Open_loop", "Sond_heat_tab",
+            "Tryck_mat", "Regl_tryck", "Max_regl_temp_", "Tryck_vakt_tab", "Idle_tryck", "Limp_tryck_konst", "Knock_press", "Turbo_knock_tab", "Open_loop", "Sond_heat_tab",
             "Reg_last!", "Idle_st_last!", "Lam_minlast!", "Lam_laststeg!", "Grund_last!", "Max_ratio_aut!", "Diag_speed_load!", "Turbo_knock_press",
             "Kadapt_load_high!", "Kadapt_load_low!", "Iv_min_load!", "Shift_load!", "Shift_up_load_hyst!", "Fload_tab!",
         ];

@@ -3464,7 +3464,7 @@ namespace Trionic5Tools
             SetSecondGearLimiter(m_currentfile, sglimit);
             m_resume.AddToResumeTable("Updated second gear limiter (MAN) to: " + maxBoostSecondGear.ToString() + " bar");
             // <Guido> add Max_regl_temp1 Max_regl_temp2
-            SetMaxReglTempValues(m_currentfile, 250);
+            SetMaxReglTempValues(m_currentfile, (byte)BarToRaw(1.5));
 
             try
             {
@@ -4086,6 +4086,8 @@ namespace Trionic5Tools
             AlterTableForThreeBarSensor("Regl_tryck_fgaut!", factor);
             AlterTableForThreeBarSensor("Regl_tryck_fgm!", factor);
             AlterTableForThreeBarSensor("Regl_tryck_sgm!", factor);
+            AlterTableForThreeBarSensor("Max_regl_temp_1!", factor);
+            AlterTableForThreeBarSensor("Max_regl_temp_2!", factor);
             if (IsTrionic52(m_fileInformation))
             {
                 AlterTableForThreeBarSensor("Regl_tryck_fga!", factor);
@@ -4133,6 +4135,7 @@ Misfire_map_x_axis factor 1.2
             AlterXAxisForThreeBarSensor("Ign_map_2_x_axis!", true, factor);
             AlterXAxisForThreeBarSensor("Ign_map_3_x_axis!", true, factor);
             AlterXAxisForThreeBarSensor("Ign_map_6_x_axis!", true, factor);
+            AlterXAxisForThreeBarSensor("Ign_map_7_x_axis!", true, factor);
             AlterXAxisForThreeBarSensor("Ign_map_8_x_axis!", true, factor);
             AlterXAxisForThreeBarSensor("Temp_reduce_x_st!", false, factor);
             AlterXAxisForThreeBarSensor("Misfire_map_x_axis!", true, factor);
@@ -4149,6 +4152,7 @@ Misfire_map_x_axis factor 1.2
             AlterXAxisForThreeBarSensor("Kadapt_load_high!", false, factor);
             AlterXAxisForThreeBarSensor("Last_cyl_komp!", false, factor);
             AlterXAxisForThreeBarSensor("Overs_tab_xaxis!", false, factor);
+            AlterXAxisForThreeBarSensor("Purge_map_xaxis!", false, factor);
             // end
             //if (!m_appSettings.PreventThreeBarRescaling)
             {

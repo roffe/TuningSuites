@@ -671,6 +671,7 @@ The 9-3 1.9 TiD's EDC16C9, the 2.8T V6's ME9.6.1 and the NG 9-5 2.0T's MED9.6.1 
 - Decided (user, 2026-10-16, forum): T7Suite / T8Suite's preview line, the description under each symbol's row, is Settings → Common → "Show descriptions under symbol names", off by default (the Description column shows it; the old suites always showed both). For all three ECUs (T5Suite had none). One line across the row, cut at the list's edge (T7Suite wrapped it); with it on the category headers are a line taller too, see the log.
 ## Log
 
+- 2026-12-22: T5's MAP sensor conversion also rescales `Max_regl_temp_1!` / `_2!`, `Ign_map_7_x_axis!` and `Purge_map_xaxis!` (T5Suite left them, so they ended up 20 % higher on a 3.0 bar sensor), the views show the temperature limits in the sensor's scale, and the wizards open those limits to 1.5 bar on every sensor instead of raw 250 (issue #7).
 - 2026-11-24: Opening a file shows a modal progress in the middle of the window and blocks closing until it's parsed; `<bin>.xml` is written to a temp file and moved over the old one.
 - 2026-11-24: T7's `<bin>.xml`: read under its own row name (renamed bins keep their names), a damaged one reported and kept, the import by lookup (4.5x faster open of a fully named 55P bin).
 - 2026-11-23: ME9.6.1 and MED9.6.1 with EDC16C9 in one Bosch module (BoschCore, BoschApp; EDC16Core / EDC16App renamed): the ME9.6 calibration components' checksums, fixed axes, `""` in A2L strings, an A2L fits by the maps whose axis counts are in the data.
