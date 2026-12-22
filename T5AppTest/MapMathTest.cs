@@ -61,5 +61,47 @@ namespace T5AppTest
                 return true;
             }, default).GetAwaiter().GetResult();
         }
+
+        /// <summary>A pressure axis opened as a map shows the headers of the map it belongs to, in every view and on every sensor.</summary>
+        [TestMethod]
+        [DataRow(MapSensorType.MapSensor25)]
+        [DataRow(MapSensorType.MapSensor30)]
+        [DataRow(MapSensorType.MapSensor35)]
+        [DataRow(MapSensorType.MapSensor40)]
+        [DataRow(MapSensorType.MapSensor50)]
+        public void AxisSymbolShowsTheMapsHeaders(MapSensorType sensor)
+        {
+            string file = CopyOfStockBin($"axis{sensor}.bin");
+            T5Tuning.ConvertMapSensor(T5Binary.Open(file), MapSensorType.MapSensor25, sensor, true);
+            s_session!.Dispatch(async () =>
+            {
+                var vm = new MainViewModel();
+                var window = new MainWindow { DataContext = vm, Width = 1500, Height = 950 };
+                window.Show();
+                Assert.IsTrue(await vm.OpenPlainFileAsync(file, true));
+                foreach (string name in new[] { "Ign_map_0!", "Ign_map_2!", "Ign_map_3!", "Ign_map_6!", "Ign_map_7!", "Ign_map_8!", "Insp_mat!",
+                    "Fuel_knock_mat!", "Temp_reduce_mat!", "Detect_map!", "Mis200_map!", "Lambdamatris!", "Idle_fuel_korr!", "P_fors!" })
+                {
+                    vm.OpenSymbolByName(name);
+                    var viewer = (MapViewerViewModel)vm.SelectedViewer!;
+                    viewer.EditAxisCommand.Execute(true);
+                    MapData axis = ((MapViewerViewModel)vm.SelectedViewer!).Map;
+                    Assert.AreEqual(viewer.XAxisSymbol, axis.Name);
+                    string[] Cells(MapViewType view) => [.. Enumerable.Range(0, axis.Count).Select(i => axis.FormatCell(i, view))];
+                    CollectionAssert.AreEqual(viewer.Map.XAxis!.Select(v => v.ToString()).ToArray(), Cells(MapViewType.Decimal), name);
+                    CollectionAssert.AreEqual(viewer.Map.XEasy!.Select(v => MapData.Fixed((float)v, "F2")).ToArray(), Cells(MapViewType.Easy), name);
+                    CollectionAssert.AreEqual((viewer.Map.XHex ?? viewer.Map.XAxis!).Select(v => (int)v).ToArray(), axis.RawValues(), name);
+                    // what a cell shows types back to the value it has
+                    foreach (MapViewType view in new[] { MapViewType.Decimal, MapViewType.Easy })
+                        for (int i = 0; i < axis.Count; i++)
+                        {
+                            Assert.IsTrue(axis.TryParse(axis.FormatCell(i, view), view, out int raw, out string error), error);
+                            Assert.AreEqual(axis[i], raw, $"{axis.Name} {view} {i}");
+                        }
+                }
+                window.Close();
+                return true;
+            }, default).GetAwaiter().GetResult();
+        }
     }
 }

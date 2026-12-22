@@ -206,6 +206,9 @@ namespace CommonSuite
         /// <summary>The MAP sensor scale in percent on a map's values (T5's 3.0 to 5.0 bar sensors); 100 shows them raw.</summary>
         public virtual int ScalePercent(string symbolname) => 100;
 
+        /// <summary>The Easy view keeps the fraction of a sensor scaled value (T5's pressure axes) instead of the Decimal view's whole count.</summary>
+        public virtual bool ExactEasy(string symbolname) => false;
+
         /// <summary>The same scale on an axis, by its caption.</summary>
         public virtual int AxisScalePercent(string caption) => 100;
 

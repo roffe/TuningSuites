@@ -214,9 +214,9 @@ namespace Trionic5Tools
 
         public override bool IsSixteenBitTable(string symbolname) => File.IsTableSixteenBits(symbolname);
 
-        public override double GetMapCorrectionFactor(string symbolname) => File.GetCorrectionFactorForMap(symbolname);
+        public override double GetMapCorrectionFactor(string symbolname) => MapAxes.Contains(symbolname) ? 0.01 : File.GetCorrectionFactorForMap(symbolname);
 
-        public override double GetMapCorrectionOffset(string symbolname) => File.GetOffsetForMap(symbolname);
+        public override double GetMapCorrectionOffset(string symbolname) => MapAxes.Contains(symbolname) ? -1 : File.GetOffsetForMap(symbolname);
 
         // ExportToExcel wrote the X axis in its symbol's units (MAP axes in bar), with no sensor scaling
         public override (double factor, double offset) XAxisExportScale(string symbolname)
@@ -310,8 +310,20 @@ namespace Trionic5Tools
             "Kadapt_load_high!", "Kadapt_load_low!", "Iv_min_load!", "Shift_load!", "Shift_up_load_hyst!", "Fload_tab!",
         ];
 
-        /// <summary>MapIsScalableFor3Bar: the pressure maps a 3.0 to 5.0 bar sensor view scales.</summary>
-        public override int ScalePercent(string symbolname) => Scalable.Any(symbolname.StartsWith) ? SensorPercent : 100;
+        /// <summary>The MAP axes' own symbols, in bar and sensor scaled as the headers of the maps that use them.</summary>
+        private static readonly string[] MapAxes =
+        [
+            "Ign_map_0_x_axis!", "Ign_map_2_x_axis!", "Ign_map_3_x_axis!", "Ign_map_4_x_axis!", "Ign_map_6_x_axis!", "Ign_map_7_x_axis!", "Ign_map_8_x_axis!",
+            "Fuel_map_xaxis!", "Fuel_knock_xaxis!", "Temp_reduce_x_st!", "Detect_map_x_axis!", "Misfire_map_x_axis!", "Purge_map_xaxis!",
+        ];
+
+        /// <summary>MapIsScalableFor3Bar and the MAP axes: the pressure symbols a 3.0 to 5.0 bar sensor view scales.</summary>
+        public override int ScalePercent(string symbolname) =>
+            MapAxes.Contains(symbolname) || Scalable.Any(symbolname.StartsWith) ? SensorPercent : 100;
+
+        /// <summary>The pressure axes' own symbols: their cells show what <see cref="XAxisEasy"/> puts in the headers.</summary>
+        public override bool ExactEasy(string symbolname) =>
+            MapAxes.Contains(symbolname) || symbolname is "Idle_st_last!" or "Lam_laststeg!" or "Reg_last!";
 
         public override int AxisScalePercent(string caption) => caption is "MAP" or "Pressure error (bar)" ? SensorPercent : 100;
 

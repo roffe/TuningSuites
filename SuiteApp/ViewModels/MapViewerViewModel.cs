@@ -146,6 +146,7 @@ public partial class MapViewerViewModel : DocumentViewModel
             Factor = bin.GetMapCorrectionFactor(name),
             Offset = bin.GetMapCorrectionOffset(name),
             ScalePercent = bin.ScalePercent(name),
+            ExactEasy = bin.ExactEasy(name),
             FractionalMath = bin.FractionalMath,
             UpsideDown = true,
             XAxis = x,

@@ -565,7 +565,7 @@ public class MapGrid : Control
         if (map == null || i < 0 || IsReadOnly || ViewType == MapViewType.Ascii) return;
         m_editing = true;
         m_input = typed ?? (ViewType == MapViewType.Easy
-            ? MapData.Fixed((float)map.Scaled(map[i]) * (float)map.Factor + (float)map.Offset, "F2")
+            ? MapData.Fixed((float)map.Physical(i), "F2")
             : map.FormatCell(i, ViewType));
         InvalidateVisual();
     }

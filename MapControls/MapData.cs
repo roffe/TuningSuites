@@ -72,6 +72,9 @@ public sealed class MapData
     /// <summary>T5Suite's 3.0 to 5.0 bar sensor views: the Decimal and Easy values are raw × percent / 100 (100 shows them raw).</summary>
     public int ScalePercent { get; set; } = 100;
 
+    /// <summary>The Easy view keeps the fraction of the scaled value, as the pressure axis headers do; typed values go to the nearest raw one.</summary>
+    public bool ExactEasy { get; set; }
+
     /// <summary>
     /// T5Suite's math toolbar: Multiply by w to two decimals and Divide by w as is in the Decimal and Hex views, Easy results
     /// rounded back to raw. Off, it is T7Suite's: w rounded to an integer, Easy results truncated.
@@ -80,6 +83,8 @@ public sealed class MapData
 
     /// <summary>The value the Decimal and Easy views show for a raw value (before factor and offset).</summary>
     public int Scaled(int raw) => ScalePercent == 100 ? raw : raw * ScalePercent / 100;
+
+    private double EasyScaled(int raw) => ExactEasy ? raw * ScalePercent / 100.0 : Scaled(raw);
 
     /// <summary>The Easy view's number format when there is a factor or offset (T5Suite's realtime AFR feedback grid: F1).</summary>
     public string EasyFormat { get; set; } = "F2";
@@ -112,7 +117,7 @@ public sealed class MapData
 
     public int this[int index] => m_raw[index];
 
-    public double Physical(int index) => Scaled(m_raw[index]) * Factor + Offset;
+    public double Physical(int index) => EasyScaled(m_raw[index]) * Factor + Offset;
 
     public int[] RawValues() => (int[])m_raw.Clone();
 
@@ -256,10 +261,11 @@ public sealed class MapData
             case MapViewType.Ascii:
                 return raw < 0 ? " " : ((char)raw).ToString();
             case MapViewType.Easy:
+                double scaled = EasyScaled(raw);
                 raw = Scaled(raw);
                 if (Factor != 1 || Offset != 0)
                 {
-                    float v = (float)raw * (float)Factor + (float)Offset;
+                    float v = (float)scaled * (float)Factor + (float)Offset;
                     if (Name.StartsWith("Ign_map_0!") || Name.StartsWith("Ign_map_4!")) return Fixed(v, "F1") + "°";
                     if (Name.StartsWith("Reg_kon_mat")) return Fixed(v, "F0") + "%";
                     if (BlankZero && v == 0) return "";
@@ -292,7 +298,8 @@ public sealed class MapData
                     && !double.TryParse(text.TrimEnd('°', '%'), NumberStyles.Float, CultureInfo.InvariantCulture, out d)) { error = "Not a number"; return false; }
                 double unscaled = Factor == 0 ? d - Offset : (d - Offset) / Factor;
                 // a scaled view rounds up, 16-bit cells too (T5Suite's 3 bar views truncated those, losing a count)
-                raw = ScalePercent == 100 ? (int)Math.Round(unscaled, MidpointRounding.ToEven) : Unscale(unscaled);
+                raw = ScalePercent == 100 ? (int)Math.Round(unscaled, MidpointRounding.ToEven)
+                    : ExactEasy ? (int)Math.Round(unscaled * 100 / ScalePercent) : Unscale(unscaled);
                 break;
             case MapViewType.Decimal:
                 if (!int.TryParse(text, NumberStyles.Integer, CultureInfo.CurrentCulture, out raw)) { error = "Not an integer"; return false; }
