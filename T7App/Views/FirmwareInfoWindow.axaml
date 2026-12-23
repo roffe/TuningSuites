@@ -87,7 +87,7 @@
         </HeaderedContentControl>
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-            <Button Content="Ok" MinWidth="80" Click="OnOk" />
+            <Button Content="Save to file" MinWidth="80" Click="OnOk" />
             <Button Content="Cancel" MinWidth="80" IsCancel="True" Click="OnCancel" />
         </StackPanel>
     </StackPanel>
