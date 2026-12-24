@@ -3566,6 +3566,30 @@ namespace Trionic5Tools
         #endregion
 
         #region ThreeBarConversion
+        // what follows the compare: bls, then cmpi.b #40,Kyl_temp or clr.b (a1)
+        private static readonly byte[] KnockCountingCode = [0x63, 0x00, 0x00, 0x28, 0x0C, 0x39, 0x00, 0x28];
+        private static readonly byte[] PurgeCode = [0x63, 0x00, 0x00, 0x04, 0x42, 0x11];
+
+        /// <summary>
+        /// Sets the number T5.2's code compares P_Manifold with (cmpi.b #limit,P_Manifold). Not found by the number: T5.5 has the same ones in other checks.
+        /// </summary>
+        private void SetPressureLimitInCode(string name, double limit, byte[] next)
+        {
+            byte[] file = File.ReadAllBytes(m_fileInformation.Filename);
+            int sram = m_fileInformation.SymbolCollection.Cast<SymbolHelper>().FirstOrDefault(sh => sh.Varname == "P_Manifold")?.Start_address is { } a ? (int)a : 0;
+            byte[] address = [0x00, 0x00, (byte)(sram >> 8), (byte)sram];
+            List<int> found = Enumerable.Range(0, file.Length - 8 - next.Length).Where(i => file[i] == 0x0C && file[i + 1] == 0x39 && file[i + 2] == 0
+                && file.AsSpan(i + 4, 4).SequenceEqual(address) && file.AsSpan(i + 8, next.Length).SequenceEqual(next)).ToList();
+            if (sram == 0 || found.Count != 1)
+            {
+                m_resume.AddToResumeTable(name + " pressure limit not found in the code, left as it is");
+                return;
+            }
+            byte value = (byte)Math.Round(limit);
+            writebyteinfile(m_fileInformation.Filename, found[0] + 3, value);
+            m_resume.AddToResumeTable($"{name} pressure limit in the code: {file[found[0] + 3]} -> {value}");
+        }
+
         private void AlterTableForThreeBarSensor(string symbolname, double factor)
         {
             m_resume.AddToResumeTable("Altering table for different mapsensor: " + symbolname);
@@ -4093,6 +4117,9 @@ namespace Trionic5Tools
                 AlterTableForThreeBarSensor("Regl_tryck_fga!", factor);
                 AlterTableForThreeBarSensor("Knock_press!", factor);
                 AlterXAxisForThreeBarSensor("Ign_map_4_x_axis!", true, factor);
+                double fromStock = CalculateConversionFactor(MapSensorType.MapSensor25, toSensorType);
+                SetPressureLimitInCode("Knock counting", 80 / fromStock, KnockCountingCode);
+                SetPressureLimitInCode("Purge", 92 / fromStock, PurgeCode);
             }
             AlterTableForThreeBarSensor("Limp_tryck_konst!", factor);
             AlterTableForThreeBarSensor("Idle_tryck!", factor);

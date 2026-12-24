@@ -187,6 +187,45 @@ namespace T5CoreTest
         });
 
         [TestMethod]
+        [DataRow("4300810.bin", 0xD44F, 0x18811)]
+        [DataRow("9136474.bin", 0xD529, 0x18A8D)]
+        [DataRow("9136490.bin", 0xD419, 0x187A9)]
+        [DataRow("9136516.bin", 0xD44F, 0x18811)]
+        public void MapSensorMovesTheLimitsInT52Code(string name, int knock, int purge) => InTemp(dir =>
+        {
+            T5Binary bin = OpenCopy(dir, name);
+            string Limits() { byte[] f = File.ReadAllBytes(bin.FileName); return $"{f[knock]} {f[purge]}"; }
+            Assert.AreEqual("80 92", Limits());
+            T5Tuning.ConvertMapSensor(bin, MapSensorType.MapSensor25, MapSensorType.MapSensor30, true);
+            Assert.AreEqual("67 77", Limits());
+            Assert.AreEqual(ChecksumResult.Ok, bin.VerifyChecksum());
+            T5Tuning.ConvertMapSensor(bin, MapSensorType.MapSensor30, MapSensorType.MapSensor50, true);
+            Assert.AreEqual("40 46", Limits());
+            T5Tuning.ConvertMapSensor(bin, MapSensorType.MapSensor50, MapSensorType.MapSensor25, true);
+            Assert.AreEqual("80 92", Limits());
+
+            // converted before the limits were: they are still the stock numbers
+            T5Tuning.ConvertMapSensor(bin, MapSensorType.MapSensor25, MapSensorType.MapSensor30, true);
+            byte[] old = File.ReadAllBytes(bin.FileName);
+            (old[knock], old[purge]) = (80, 92);
+            File.WriteAllBytes(bin.FileName, old);
+            T5Tuning.ConvertMapSensor(bin, MapSensorType.MapSensor30, MapSensorType.MapSensor25, true);
+            Assert.AreEqual("80 92", Limits());
+        });
+
+        [TestMethod]
+        public void MapSensorLeavesT55CodeAlone() => InTemp(dir =>
+        {
+            T5Binary bin = OpenCopy(dir);
+            // T5.5's 80 is the pressure sensor check with the throttle closed
+            const int check = 0x15F4E + 3;
+            Assert.AreEqual(80, File.ReadAllBytes(bin.FileName)[check]);
+            List<string> report = T5Tuning.ConvertMapSensor(bin, MapSensorType.MapSensor25, MapSensorType.MapSensor30, true);
+            Assert.AreEqual(80, File.ReadAllBytes(bin.FileName)[check]);
+            Assert.IsFalse(report.Any(l => l.Contains("in the code")), string.Join("\n", report));
+        });
+
+        [TestMethod]
         public void EveryFirmwareFlagIsReadAndSaved() => InTemp(dir =>
         {
             foreach (string name in new[] { "4300810.bin", "5165212.bin" })
