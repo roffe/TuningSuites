@@ -250,24 +250,30 @@ namespace T5CoreTest
         });
 
         [TestMethod]
-        public void InjectorConstantIsTheSameInEveryOrder() => InTemp(dir =>
+        // T5.2, 21 stock
+        [DataRow("4300810.bin", InjectorType.Siemens630Dekas, 14, 17)]
+        [DataRow("4300810.bin", InjectorType.GreenGiants, 20, 24)]
+        [DataRow("4300810.bin", InjectorType.Siemens875Dekas, 13, 15)]
+        [DataRow("4300810.bin", InjectorType.Siemens1000cc, 11, 13)]
+        // T5.5, 20 stock
+        [DataRow("4239273.bin", InjectorType.Siemens630Dekas, 15, 18)]
+        public void InjectorConstantIsTheSameInEveryOrder(string name, InjectorType type, int stockSensor, int sensor30) => InTemp(dir =>
         {
-            // 21 stock, 16 with 630s, × 1.2 for the 3.0 bar sensor
-            T5Binary Open(string sub) => OpenCopy(Directory.CreateDirectory(Path.Combine(dir, sub)).FullName, "4300810.bin");
-            void Injectors(T5Binary b) => T5Tuning.ApplyInjectors(b, T5Tuning.Propose(T5Tuning.Injectors(b), InjectorType.Siemens630Dekas), null);
+            T5Binary Open(string sub) => OpenCopy(Directory.CreateDirectory(Path.Combine(dir, sub)).FullName, name);
+            void Injectors(T5Binary b) => T5Tuning.ApplyInjectors(b, T5Tuning.Propose(T5Tuning.Injectors(b), type), null);
             void Sensor(T5Binary b) => T5Tuning.ConvertMapSensor(b, MapSensorType.MapSensor25, MapSensorType.MapSensor30, true);
             T5Binary a = Open("a"), b = Open("b"), c = Open("c"), d = Open("d");
             Injectors(a);
-            Assert.AreEqual(16, a.File.GetSymbolAsInt("Inj_konst!"));
+            Assert.AreEqual(stockSensor, a.File.GetSymbolAsInt("Inj_konst!"));
             Sensor(a);
             Sensor(b);
             Injectors(b);
-            FreeTune(c, 1.4, MapSensorType.MapSensor30, InjectorType.Siemens630Dekas);
-            FreeTune(d, 1.4, MapSensorType.MapSensor25, InjectorType.Siemens630Dekas);
-            Assert.AreEqual(19, a.File.GetSymbolAsInt("Inj_konst!"));
-            Assert.AreEqual(19, b.File.GetSymbolAsInt("Inj_konst!"));
-            Assert.AreEqual(19, c.File.GetSymbolAsInt("Inj_konst!"));
-            Assert.AreEqual(16, d.File.GetSymbolAsInt("Inj_konst!"));
+            FreeTune(c, 1.4, MapSensorType.MapSensor30, type);
+            FreeTune(d, 1.4, MapSensorType.MapSensor25, type);
+            Assert.AreEqual(sensor30, a.File.GetSymbolAsInt("Inj_konst!"));
+            Assert.AreEqual(sensor30, b.File.GetSymbolAsInt("Inj_konst!"));
+            Assert.AreEqual(sensor30, c.File.GetSymbolAsInt("Inj_konst!"));
+            Assert.AreEqual(stockSensor, d.File.GetSymbolAsInt("Inj_konst!"));
         });
 
         [TestMethod]

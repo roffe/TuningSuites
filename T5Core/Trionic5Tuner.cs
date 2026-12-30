@@ -206,7 +206,7 @@ namespace Trionic5Tools
                                 // check injector type
                                 if (t5p.InjectorType != tunset.Injectors)
                                 {
-                                    int inj_konst_diff = DetermineDifferenceInInjectorConstant(t5p.InjectorType, tunset.Injectors);
+                                    int inj_konst_diff = DetermineDifferenceInInjectorConstant(t5p.InjectorType, tunset.Injectors, IsTrionic52(m_fileInformation));
                                     AddToInjectorConstant(filename, inj_konst_diff);
                                     // roughly set inj_konst
                                     // Stock = 21
@@ -378,12 +378,13 @@ namespace Trionic5Tools
             */
         }
 
-        public int DetermineDifferenceInInjectorConstant(InjectorType injectorTypeFrom, InjectorType injectorTypeTo)
+        /// <summary>How much lower Inj_konst! goes between two injector types, on the stock MAP sensor.</summary>
+        public int DetermineDifferenceInInjectorConstant(InjectorType injectorTypeFrom, InjectorType injectorTypeTo, bool trionic52)
         {
             int retval = 0;
             // Stock = 21
             // Green giants = 20 (minus 1)
-            // Siemens 630 = 16 (minus 5)
+            // Siemens 630 = 16 (minus 5), 14 on T5.2
             // Siemens 875 = 13 (minus 8)
             // Siemens 1000 = 11 (minus 10)
 
@@ -475,6 +476,12 @@ namespace Trionic5Tools
                             break;
                     }
                     break;
+            }
+            // T5.2 keeps its own fuel map, richer than the T5.5 reference map, so its 630 constant is lower: 14, or 17 on a 3.0 bar sensor
+            if (trionic52 && injectorTypeFrom != injectorTypeTo)
+            {
+                if (injectorTypeTo == InjectorType.Siemens630Dekas) retval += 2;
+                if (injectorTypeFrom == InjectorType.Siemens630Dekas) retval -= 2;
             }
 
             return retval;
@@ -4264,7 +4271,7 @@ Misfire_map_x_axis factor 1.2
             // the injector steps are for the stock sensor's Inj_konst!, so they go before the conversion that scales it
             if (t5p.InjectorType != injectorType)
             {
-                int inj_konst_diff = DetermineDifferenceInInjectorConstant(t5p.InjectorType, injectorType);
+                int inj_konst_diff = DetermineDifferenceInInjectorConstant(t5p.InjectorType, injectorType, IsTrionic52(m_fileInformation));
                 AddToInjectorConstant(filename, inj_konst_diff);
                 SetInjectorBatteryCorrectionMap(m_File, injectorType); //TODO: check this function for correctness!
             }
@@ -4494,7 +4501,7 @@ Misfire_map_x_axis factor 1.2
             }
         }
 
-        private static bool IsTrionic52(IECUFileInformation info) => info.Filelength == 0x20000;
+        internal static bool IsTrionic52(IECUFileInformation info) => info.Filelength == 0x20000;
 
         private const double FuelFactor = 0.00390625, FuelOffset = 0.5;
 
@@ -4713,7 +4720,8 @@ Misfire_map_x_axis factor 1.2
             m_resume.AddToResumeTable("Injector constant was: " + inj_konst.ToString());
             double inj_konst_f = (double)inj_konst;
             inj_konst_f *= factor;
-            inj_konst = Convert.ToInt32(Math.Floor(inj_konst_f));
+            // rounded down, but T5.2's 14 (630 cc) is 16.8 on a 3.0 bar sensor and has to be 17; 13 (875 cc) stays 15, as in the other order
+            inj_konst = Convert.ToInt32(Math.Floor(inj_konst_f + (IsTrionic52(m_fileInformation) ? 0.25 : 0)));
             data.SetValue((byte)inj_konst, 0);
             savedatatobinary(GetSymbolAddress("Inj_konst!"), GetSymbolLength("Inj_konst!"), data, m_fileInformation.Filename);
             m_resume.AddToResumeTable("New injector constant is: " + inj_konst.ToString());

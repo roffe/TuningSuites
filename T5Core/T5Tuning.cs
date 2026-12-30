@@ -84,21 +84,21 @@ namespace Trionic5Tools
 
         // ---- injectors ----
 
-        /// <summary>The injector wizard's start: the injector type marker, Inj_konst!, the battery correction map (ms, 15 V first), the crank factor and the MAP sensor against the stock one.</summary>
-        public sealed record InjectorState(InjectorType Type, int Constant, double[] BatteryCorrection, double CrankFactor, double SensorFactor);
+        /// <summary>The injector wizard's start: the injector type marker, Inj_konst!, the battery correction map (ms, 15 V first), the crank factor, the MAP sensor against the stock one and whether it is a T5.2.</summary>
+        public sealed record InjectorState(InjectorType Type, int Constant, double[] BatteryCorrection, double CrankFactor, double SensorFactor, bool Trionic52);
 
         public static InjectorState Injectors(T5Binary bin)
         {
             Trionic5Properties p = bin.File.GetTrionicProperties();
             int constant = bin.File.GetSymbolAsInt("Inj_konst!");
             double[] batt = (bin.File.GetSymbolAsIntArray("Batt_korr_tab!") ?? []).Select(v => v * 0.004).ToArray();
-            return new InjectorState(p.InjectorType, constant, batt, bin.File.GetSymbolAsInt("Start_insp!") * 0.004, bin.SensorPercent / 100.0);
+            return new InjectorState(p.InjectorType, constant, batt, bin.File.GetSymbolAsInt("Start_insp!") * 0.004, bin.SensorPercent / 100.0, Trionic5Tuner.IsTrionic52(bin.Info));
         }
 
         /// <summary>frmInjectorWizard's proposal for another injector type: the constant moved by the known difference (scaled as the MAP sensor conversion scaled the constant), its battery correction and crank factor.</summary>
         public static InjectorState Propose(InjectorState current, InjectorType to)
         {
-            int diff = new Trionic5Tuner().DetermineDifferenceInInjectorConstant(current.Type, to);
+            int diff = new Trionic5Tuner().DetermineDifferenceInInjectorConstant(current.Type, to, current.Trionic52);
             double crank = to switch
             {
                 InjectorType.Siemens630Dekas => 6,
@@ -113,7 +113,7 @@ namespace Trionic5Tools
                 // stock; T5Suite proposed the stock values for the 875 and 1000 cc injectors too
                 _ => [0.59, 0.77, 0.78, 0.94, 1.28, 1.50, 1.85, 2.32, 3.73, 3.73, 3.73],
             };
-            return new InjectorState(to, current.Constant - (int)Math.Round(diff * current.SensorFactor), batt, crank, current.SensorFactor);
+            return new InjectorState(to, current.Constant - (int)Math.Round(diff * current.SensorFactor), batt, crank, current.SensorFactor, current.Trionic52);
         }
 
         /// <summary>
