@@ -246,3 +246,12 @@ jobs:
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: bash packaging/latest-release.sh dist/*
+
+  announce:
+    needs: release
+    if: github.ref_type == 'tag'
+    uses: roffe/discord-announce/.github/workflows/announce.yml@master
+    with:
+      name: TxSuite
+    secrets:
+      webhook: ${{ secrets.DISCORD_WEBHOOK }}
